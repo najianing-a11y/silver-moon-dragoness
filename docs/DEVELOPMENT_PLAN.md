@@ -1,0 +1,100 @@
+# Development Plan
+
+The project will be delivered in small, testable milestones. Each milestone should leave the main branch in a coherent state.
+
+## Phase 0 — Foundation
+
+**Scope**
+- Establish repository conventions and documentation.
+- Add frontend and backend skeletons.
+- Add environment configuration examples and secret-safe ignore rules.
+- Add formatting, linting, and basic CI.
+
+**Acceptance criteria**
+- A new contributor can follow documented setup steps.
+- Frontend and backend health checks run locally.
+- CI validates formatting and basic tests.
+- No credentials or private user data are committed.
+
+## Phase 1 — Basic application shell
+
+**Scope**
+- Responsive chat layout with mobile-first navigation.
+- Character profile configuration.
+- Backend health and configuration endpoints.
+- Mock model adapter for deterministic development.
+
+**Acceptance criteria**
+- The UI works at common mobile and desktop widths.
+- The app can send a message to the mock adapter and display a response.
+- Errors and loading states are understandable.
+
+## Phase 2 — Real AI conversation
+
+**Scope**
+- Provider-neutral chat interface.
+- One configurable OpenAI-compatible provider adapter.
+- Server-side credential handling.
+- Streaming responses, cancellation, timeout, and provider error handling.
+
+**Acceptance criteria**
+- No secret key appears in browser bundles or network responses.
+- Provider can be changed through server configuration.
+- Mock adapter remains available for tests.
+- Provider setup clearly explains that free tiers and limits can change.
+
+## Phase 3 — Character and memory
+
+**Scope**
+- Versioned character profile and prompt builder.
+- Conversation persistence.
+- Bounded session context.
+- User-visible long-term memory with edit/export/delete controls.
+
+**Acceptance criteria**
+- Character identity is consistent across sessions.
+- Users can inspect and remove saved memories.
+- Memory retrieval can be disabled.
+- Sensitive data is not automatically promoted to long-term memory.
+
+## Phase 4 — Relationship and daily interactions
+
+**Scope**
+- Transparent mood and relationship state.
+- Daily greetings and optional lightweight activities.
+- Character expressions, scenes, and outfit selection.
+
+**Acceptance criteria**
+- State changes follow documented rules and can be reset.
+- UI features degrade gracefully when artwork is unavailable.
+- No manipulative or coercive engagement mechanics.
+
+## Phase 5 — Voice and immersion
+
+**Scope**
+- Optional speech-to-text and text-to-speech adapters.
+- Voice settings and playback controls.
+- Asset loading and caching strategy.
+
+**Acceptance criteria**
+- Voice is opt-in and can be disabled.
+- Users are informed when external services process audio.
+- Text chat remains fully usable without voice.
+
+## Phase 6 — Release readiness
+
+**Scope**
+- Security and privacy review.
+- Automated test coverage for critical paths.
+- Docker-based deployment guide.
+- Backup, export, and recovery documentation.
+
+**Acceptance criteria**
+- Clean installation works from documented instructions.
+- Secrets are not present in the repository or logs.
+- Known limitations and provider costs are documented.
+- Release artifacts can be reproduced.
+
+## Working order
+
+Prioritize a reliable text-chat vertical slice before adding complex memory, visual customization, or voice. Keep each feature behind a clear interface so optional services can be omitted without breaking core chat.
