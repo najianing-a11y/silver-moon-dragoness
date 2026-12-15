@@ -2,15 +2,30 @@
 
 An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragoness)** — a silver dragoness character with a consistent personality and an extensible conversation system.
 
-> **Current status: 0.1.0 foundation.** The first runnable frontend and backend are in place. Conversation replies currently come from a local Mock provider; real model integration, persistent memory, and voice are future milestones.
+> **Current status: 0.2.0 foundation.** The app now includes a server-side OpenAI-compatible model adapter. It remains in Mock mode until an operator configures provider credentials on the backend.
 
 ## Current features
 
 - Responsive React + TypeScript chat interface.
 - FastAPI backend with health and chat endpoints.
-- Local Mock AI replies — no API key or paid service required.
-- Basic character introduction and mood-aware sample responses.
+- Local Mock provider — no API key or paid service required.
+- Optional OpenAI-compatible chat-completions provider, configured server-side.
+- Consistent Silver Moon Dragoness system persona.
+- Conversation history can be sent to the model as short-term context.
 - Backend API tests and GitHub Actions CI workflow.
+
+## Configure a real model (optional)
+
+The mobile GitHub Pages preview intentionally remains in demo mode. A static website must never contain a private model API key.
+
+For a real AI connection, run the backend on a trusted server and configure these environment variables there:
+
+- `AI_PROVIDER=openai-compatible`
+- `AI_BASE_URL=https://your-provider.example/v1` (the API root, not the chat-completions endpoint)
+- `AI_API_KEY=your-secret-key`
+- `AI_MODEL=the-model-id`
+
+The adapter calls `{AI_BASE_URL}/chat/completions`. Keep the key in the backend environment or secret manager; never put it in `frontend/.env`, a `VITE_*` variable, or a public GitHub repository. Set `AI_PROVIDER=mock` to use the no-key demo. Provider pricing, free quotas, model IDs, data handling, and regional availability vary; check the provider's current terms before use.
 
 ## Quick start
 
@@ -56,7 +71,7 @@ The frontend expects the API at `http://127.0.0.1:8000` by default. To change it
 From the `backend` directory with the virtual environment active:
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 ## Project structure
@@ -65,7 +80,7 @@ pytest -q
 frontend/
   src/                 React application and styles
 backend/
-  app/                 FastAPI application
+  app/                 FastAPI application and model adapter
   tests/               API tests
 docs/                  Architecture, character, and roadmap
 .github/workflows/     Continuous integration
@@ -73,12 +88,12 @@ docs/                  Architecture, character, and roadmap
 
 ## Roadmap
 
-1. **Foundation (current):** runnable UI, API, Mock provider, CI.
-2. **Real AI chat:** provider-neutral adapter, server-side credentials, streaming.
-3. **Personality and memory:** configurable character profile and user-controlled memory.
+1. **Foundation:** responsive UI, API, Mock provider, CI.
+2. **Real AI chat (in progress):** provider-neutral server adapter and server-side credentials; streaming remains future work.
+3. **Personality and memory:** configurable character profile and user-controlled persistent memory.
 4. **Interaction:** moods, relationship state, expressions, outfits, and scenes.
 5. **Voice:** optional speech-to-text and text-to-speech.
-6. **Release:** security review, deployment, backup, and documentation.
+6. **Release:** security review, backup, and documentation.
 
 See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -86,6 +101,7 @@ See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) and [docs/ARCHITECTURE.
 
 - Never commit API keys, tokens, passwords, private conversation exports, or personal data.
 - Keep all model-provider credentials on the backend.
+- The public GitHub Pages preview uses simulated replies and does not call a private model API.
 - Long-term memory must be inspectable, editable, exportable, and deletable by the user.
 - Review third-party provider pricing, limits, and data-retention policies before use.
 
