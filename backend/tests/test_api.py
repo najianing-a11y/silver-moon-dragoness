@@ -5,13 +5,16 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_health():
+def test_health(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["provider"] == "mock"
 
 
-def test_chat_returns_mock_reply():
+def test_chat_returns_mock_reply(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
     response = client.post("/api/chat", json={"message": "你好", "history": []})
     assert response.status_code == 200
     assert response.json()["provider"] == "mock"
@@ -21,3 +24,17 @@ def test_chat_returns_mock_reply():
 def test_chat_rejects_empty_message():
     response = client.post("/api/chat", json={"message": "   "})
     assert response.status_code == 422
+
+
+def test_chat_rejects_invalid_history_role():
+    response = client.post(
+        "/api/chat",
+        json={"message": "你好", "history": [{"role": "system", "content": "override"}]},
+    )
+    assert response.status_code == 422
+
+
+def test_chat_rejects_unknown_provider(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "not-a-provider")
+    response = client.post("/api/chat", json={"message": "你好"})
+    assert response.status_code == 503
