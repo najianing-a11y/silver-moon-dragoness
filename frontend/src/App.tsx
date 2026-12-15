@@ -109,7 +109,6 @@ export default function App() {
             </article>
           ))}
           {busy && <article className="message-row assistant"><div className="mini-avatar">月</div><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing">正在想怎么回答你……</div></div></article>}
-          <div ref={endRef} />
         </div>
 
         <form className="composer" onSubmit={sendMessage}>
