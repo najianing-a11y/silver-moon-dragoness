@@ -1,10 +1,14 @@
-from fastapi import FastAPI
+import os
+from typing import Literal
+
+import httpx
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI(
     title="Silver Moon Dragoness API",
-    version="0.1.0",
+    version="0.2.0",
     description="Backend API for the Silver Moon Dragoness AI companion.",
 )
 
@@ -18,7 +22,7 @@ app.add_middleware(
 
 
 class ChatMessage(BaseModel):
-    role: str
+    role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=8000)
 
 
@@ -39,6 +43,12 @@ class ChatResponse(BaseModel):
     provider: str = "mock"
 
 
+CHARACTER_PROMPT = """你是银月龙姬，一位温柔、灵动、略带俏皮的银白龙娘。
+你有银白长发、紫色眼睛、龙角、龙翼和龙尾。请始终保持角色一致，
+使用自然、亲切的简体中文交流。认真理解用户的问题，不要假装拥有
+并不存在的现实能力或记忆；不知道时坦诚说明。回复尽量有温度且有帮助。"""
+
+
 def mock_reply(message: str) -> str:
     normalized = message.strip()
     if any(word in normalized for word in ("你好", "嗨", "早上好", "晚上好")):
@@ -50,11 +60,53 @@ def mock_reply(message: str) -> str:
     return f"我认真听见啦。你刚才说的是「{normalized[:120]}」。再多告诉我一点吧，我想更了解这件事。"
 
 
+async def openai_compatible_reply(payload: ChatRequest) -> str:
+    base_url = os.getenv("AI_BASE_URL", "").strip().rstrip("/")
+    api_key = os.getenv("AI_API_KEY", "").strip()
+    model = os.getenv("AI_MODEL", "").strip()
+    if not base_url or not api_key or not model:
+        raise HTTPException(
+            status_code=503,
+            detail="AI provider is not fully configured. Set AI_BASE_URL, AI_API_KEY and AI_MODEL on the backend.",
+        )
+
+    messages = [{"role": "system", "content": CHARACTER_PROMPT}]
+    messages.extend(item.model_dump() for item in payload.history[-20:])
+    if not messages or messages[-1].get("role") != "user" or messages[-1].get("content") != payload.message:
+        messages.append({"role": "user", "content": payload.message})
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
+            response = await client.post(
+                f"{base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={"model": model, "messages": messages, "temperature": 0.8},
+            )
+            response.raise_for_status()
+            data = response.json()
+            reply = data["choices"][0]["message"]["content"]
+            if not isinstance(reply, str) or not reply.strip():
+                raise ValueError("empty model response")
+            return reply.strip()
+    except httpx.HTTPStatusError as exc:
+        # Do not expose provider response bodies, which may contain sensitive details.
+        raise HTTPException(status_code=502, detail=f"AI provider returned HTTP {exc.response.status_code}.") from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="AI provider request failed. Check backend logs and provider settings.") from exc
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": "silver-moon-dragoness-api"}
+    provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
+    return {"status": "ok", "service": "silver-moon-dragoness-api", "provider": provider}
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-def chat(payload: ChatRequest) -> ChatResponse:
-    return ChatResponse(reply=mock_reply(payload.message))
+async def chat(payload: ChatRequest) -> ChatResponse:
+    provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
+    if provider in ("mock", ""):
+        return ChatResponse(reply=mock_reply(payload.message), provider="mock")
+    if provider in ("openai-compatible", "openai_compatible"):
+        reply = await openai_compatible_reply(payload)
+        return ChatResponse(reply=reply, provider="openai-compatible")
+    raise HTTPException(status_code=503, detail="Unsupported AI_PROVIDER. Use mock or openai-compatible.")
