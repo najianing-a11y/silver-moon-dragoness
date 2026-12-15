@@ -1,97 +1,96 @@
 # Silver Moon Dragoness AI
 
-An open-source, mobile-first AI companion project featuring **Yinyue (Silver Moon Dragoness)** — a customizable dragoness character with a consistent personality, conversational memory, emotional state, and optional voice interaction.
+An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragoness)** — a silver dragoness character with a consistent personality and an extensible conversation system.
 
-> Status: early development. The repository currently contains the project foundation and design documents; runtime features are planned and will be implemented incrementally.
+> **Current status: 0.1.0 foundation.** The first runnable frontend and backend are in place. Conversation replies currently come from a local Mock provider; real model integration, persistent memory, and voice are future milestones.
 
-## Goals
+## Current features
 
-- Provide a warm, character-driven AI conversation experience.
-- Keep the character definition, model provider, memory, and UI as separate components.
-- Support hosted OpenAI-compatible APIs and optional local models through provider adapters.
-- Make the experience work well on mobile browsers as well as desktop.
-- Keep user data and provider credentials private and under the operator's control.
+- Responsive React + TypeScript chat interface.
+- FastAPI backend with health and chat endpoints.
+- Local Mock AI replies — no API key or paid service required.
+- Basic character introduction and mood-aware sample responses.
+- Backend API tests and GitHub Actions CI workflow.
 
-## Planned features
+## Quick start
 
-- Streaming AI chat with configurable model providers.
-- Character profile and system-prompt management.
-- Short-term conversation context and user-controlled long-term memory.
-- Relationship and mood state with transparent, adjustable rules.
-- Character expressions, outfits, scenes, and daily interactions.
-- Optional speech-to-text and text-to-speech integrations.
-- Responsive interface, export/import, and self-hosted deployment.
+Requirements: Node.js 22+ (or a recent LTS), npm, Python 3.11+.
 
-Features above are a roadmap, not a claim that they are already implemented.
+### 1. Start the backend
 
-## Planned architecture
-
-| Area | Initial direction |
-| --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
-| Backend | Python, FastAPI, Pydantic |
-| Persistence | SQLite for development; PostgreSQL when needed |
-| Memory retrieval | Pluggable retrieval layer; evaluate a vector store only when justified |
-| Model access | Provider-neutral adapter interface |
-| Deployment | Docker and Docker Compose |
-
-The architecture is intentionally modular. Specific libraries and providers may change as the project is implemented and tested.
-
-## Repository layout
-
-```text
-frontend/       Web client
-backend/        API and AI application
-assets/         Character artwork and other media
-docs/           Architecture, character, and development documents
-scripts/        Developer utilities
-docker/         Container-related configuration
-.github/        CI workflows and repository templates
+```bash
+cd backend
+python -m venv .venv
 ```
 
-Some directories will be added when their first working implementation is introduced.
+Activate the environment:
 
-## Getting started
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+- macOS/Linux: `source .venv/bin/activate`
 
-This repository is in its documentation and foundation stage. There is not yet a runnable application.
+Then install and run:
 
-Planned local prerequisites:
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-- Node.js LTS and npm
-- Python 3.11+
-- Git
-- Docker (optional, for containerized development)
+The API health endpoint is available at http://127.0.0.1:8000/health and interactive API docs at http://127.0.0.1:8000/docs.
 
-Implementation-specific setup instructions will be added alongside the frontend and backend applications.
+### 2. Start the frontend
 
-## Configuration and security
+In a second terminal:
 
-1. Never commit API keys, access tokens, passwords, private conversation exports, or personal data.
-2. Copy `.env.example` to a local `.env` when runtime configuration is introduced.
-3. Keep provider credentials on the backend. Do not expose secret keys in browser code or `VITE_*` variables.
-4. Use least-privilege credentials and rotate any key that may have been exposed.
-5. Review third-party model and voice provider retention policies before sending private content.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Development roadmap
+Open the local URL printed by Vite (normally http://localhost:5173).
 
-See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for milestones and acceptance criteria.
+The frontend expects the API at `http://127.0.0.1:8000` by default. To change it, create `frontend/.env.local` and set `VITE_API_BASE_URL`. Only public configuration belongs in frontend environment variables; never put provider secrets there.
 
-## Project documentation
+### 3. Run backend tests
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Character design](docs/CHARACTER_DESIGN.md)
-- [Development plan](docs/DEVELOPMENT_PLAN.md)
-- [Contributing](CONTRIBUTING.md)
-- [License](LICENSE)
+From the `backend` directory with the virtual environment active:
 
-## Contributing
+```bash
+pytest -q
+```
 
-Contributions, bug reports, and thoughtful feature proposals are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+## Project structure
+
+```text
+frontend/
+  src/                 React application and styles
+backend/
+  app/                 FastAPI application
+  tests/               API tests
+docs/                  Architecture, character, and roadmap
+.github/workflows/     Continuous integration
+```
+
+## Roadmap
+
+1. **Foundation (current):** runnable UI, API, Mock provider, CI.
+2. **Real AI chat:** provider-neutral adapter, server-side credentials, streaming.
+3. **Personality and memory:** configurable character profile and user-controlled memory.
+4. **Interaction:** moods, relationship state, expressions, outfits, and scenes.
+5. **Voice:** optional speech-to-text and text-to-speech.
+6. **Release:** security review, deployment, backup, and documentation.
+
+See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Security and privacy
+
+- Never commit API keys, tokens, passwords, private conversation exports, or personal data.
+- Keep all model-provider credentials on the backend.
+- Long-term memory must be inspectable, editable, exportable, and deletable by the user.
+- Review third-party provider pricing, limits, and data-retention policies before use.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
 
----
-
-**Silver Moon Dragoness AI** is an independent open-source project and is not affiliated with or endorsed by any model provider.
+This is an independent open-source project and is not affiliated with any model provider.
