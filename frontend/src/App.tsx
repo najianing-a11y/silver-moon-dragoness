@@ -79,7 +79,7 @@ export default function App() {
         <div className="brand-mark">☾</div>
         <div className="brand-copy"><span>MOONLIGHT COMPANION</span><strong>银月龙姬</strong></div>
         <div className="character-card">
-          <div className="avatar">月</div>
+          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银月龙姬 Q 版形象" />
           <h2>银月龙姬</h2>
           <p>来自月色彼端的银白龙姬</p>
           <span className="status"><i /> 随时可以聊天</span>
@@ -101,7 +101,7 @@ export default function App() {
           <div className="date-divider"><span>月光洒落的此刻</span></div>
           {messages.map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
-              {message.role === "assistant" && <div className="mini-avatar">月</div>}
+              {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" />}
               <div className="message-content">
                 <span className="sender">{message.role === "assistant" ? "银月龙姬" : "你"}</span>
                 <div className="bubble">{message.content}</div>
