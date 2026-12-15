@@ -33,7 +33,10 @@ export default function App() {
       .catch(() => setApiStatus("offline"));
   }, []);
 
-  useEffect(() => {\n    const panel = conversationRef.current;\n    if (panel) panel.scrollTop = panel.scrollHeight;\n  }, [messages, busy]);
+  useEffect(() => {
+    const panel = conversationRef.current;
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }, [messages, busy]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
