@@ -20,7 +20,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline" | "demo">("checking");
-  const endRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!API_BASE) {
@@ -33,7 +33,7 @@ export default function App() {
       .catch(() => setApiStatus("offline"));
   }, []);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [messages, busy]);
+  useEffect(() => {\n    const panel = conversationRef.current;\n    if (panel) panel.scrollTop = panel.scrollHeight;\n  }, [messages, busy]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
@@ -94,7 +94,7 @@ export default function App() {
           <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
         </header>
 
-        <div className="conversation">
+        <div className="conversation" ref={conversationRef}>
           <div className="date-divider"><span>月光洒落的此刻</span></div>
           {messages.map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
