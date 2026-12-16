@@ -1,4 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { PROFILE } from "./data/character";
 
 type Message = { role: "user" | "assistant"; content: string; id: number };
 type Mood = "开心" | "平静" | "好奇" | "疲惫" | "低落";
@@ -11,14 +12,7 @@ const MOODS: Mood[] = ["开心", "平静", "好奇", "疲惫", "低落"];
 const RELATION_KEY = "silver-moon-dragoness-bond-v1";
 const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
 const QUICK_PROMPTS = ["今天给我一点鼓励吧", "讲一个月光庭院的小故事", "我们来玩一道谜题", "帮我整理今天的计划"];
-const PROFILE = {
-  name: "银月龙姬", title: "月色彼端的守望者",
-  appearance: "银白长发、紫色眼睛、白色龙角与紫白色龙翼，拥有一条柔软的龙尾。",
-  personality: "亲切、坦率、好奇，喜欢认真倾听，也乐于一起探索新鲜事物。",
-  likes: "月光、星空、甜点、游戏、故事，以及和朋友分享日常。",
-  world: "她来自月光庭院，在星海与人间之间旅行，收集值得珍藏的故事。",
-  note: "角色设定是虚构创作资料；当前网页的对话能力仍取决于是否接入真实模型。"
-};
+
 
 function localDateKey() {
   const now = new Date();
