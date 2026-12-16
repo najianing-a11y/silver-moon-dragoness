@@ -43,7 +43,7 @@ The project will be delivered in small, testable milestones. Each milestone shou
 - Mock adapter remains available for tests.
 - Provider setup clearly explains that free tiers and limits can change.
 
-## Phase 3 — Character and memory (partially implemented in 0.3.0)\n\nImplemented: local chat persistence, explicit user-managed memories, mood selector, JSON export, and bounded memory context in the backend request. Remaining: server-side persistence with authentication, memory search, import/restore, and streaming.
+## Phase 3 — Character and memory (local-first milestone implemented)\n\nImplemented: local chat persistence, explicit user-managed memories with edit/delete, mood selector, JSON export and validated restore, bounded memory context in backend requests, and a shared character profile module. Remaining: authenticated server-side persistence, semantic memory retrieval, and streaming.
 
 **Scope**
 - Versioned character profile and prompt builder.
@@ -109,3 +109,10 @@ Prioritize a reliable text-chat vertical slice before adding complex memory, vis
 - Relationship score and check-in date are included in JSON backup/restore.
 
 The score is a lightweight, user-visible progress indicator, not a measure of affection or obligation. It has no streak penalties, countdowns, or loss mechanics. All values stay in the current browser profile.
+
+
+## Phase 2 follow-up — Honest model readiness status
+
+- The backend health endpoint now reports whether the configured OpenAI-compatible provider has all required server-side settings.
+- The frontend distinguishes a local demo, a connected mock backend, a configured real-model backend, and an unavailable backend. A healthy mock API is never labelled as a real AI connection.
+- Chat requests have a 60-second browser-side timeout; provider credentials remain backend-only.
