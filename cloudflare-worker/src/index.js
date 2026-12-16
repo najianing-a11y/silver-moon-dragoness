@@ -145,7 +145,7 @@ export default {
         return json({ summary: result.content.slice(0, 2000), provider: result.provider }, 200, origin);
       } catch { return json({ detail: "Memory summary generation failed" }, 502, origin); }
     }
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
+    if (request.method === "GET" && url.pathname === "/health") {
       return json({
         status: "ok",
         service: "silver-moon-dragoness-api",
