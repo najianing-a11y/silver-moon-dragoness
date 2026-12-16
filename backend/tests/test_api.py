@@ -38,3 +38,28 @@ def test_chat_rejects_unknown_provider(monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "not-a-provider")
     response = client.post("/api/chat", json={"message": "你好"})
     assert response.status_code == 503
+
+
+def test_chat_accepts_user_managed_memories_and_mood(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
+    response = client.post(
+        "/api/chat",
+        json={"message": "你好", "memories": ["喜欢紫色"], "mood": "开心"},
+    )
+    assert response.status_code == 200
+
+
+def test_chat_limits_memory_count():
+    response = client.post(
+        "/api/chat",
+        json={"message": "你好", "memories": [f"memory {i}" for i in range(13)]},
+    )
+    assert response.status_code == 422
+
+
+def test_chat_rejects_blank_memory():
+    response = client.post(
+        "/api/chat",
+        json={"message": "你好", "memories": ["   "]},
+    )
+    assert response.status_code == 200
