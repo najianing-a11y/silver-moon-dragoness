@@ -56,6 +56,7 @@ export default function App() {
   const [searchText, setSearchText] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "mock" | "unconfigured" | "offline" | "demo">("checking");
   const conversationRef = useRef<HTMLDivElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
@@ -99,6 +100,15 @@ export default function App() {
 
   function cancelReply() {
     activeRequestRef.current?.abort();
+  }
+
+  async function copyReply(message: Message) {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+    } catch {
+      window.prompt("复制银月龙姬的回复：", message.content);
+    }
   }
 
   async function sendMessage(event: FormEvent) {
@@ -273,7 +283,7 @@ export default function App() {
         </div>
         <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">MOONLIGHT EDITION · 1.0.0</div>
+        <div className="side-footer">MOONLIGHT EDITION · 0.8.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
@@ -286,6 +296,14 @@ export default function App() {
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
             <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空聊天</button>
           </div>
+          <div className="mobile-preferences" aria-label="快速调整对话偏好">
+            <span>心情</span>
+            {MOODS.map((item) => <button key={item} type="button" className={mood === item ? "active" : ""} aria-pressed={mood === item} onClick={() => setMood(item)}>{item}</button>)}
+            <label htmlFor="mobile-tone">语气</label>
+            <select id="mobile-tone" value={tone} onChange={(event) => setTone(event.target.value as Tone)} aria-label="选择对话风格">
+              {TONES.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
         </header>
         <div className="conversation" ref={conversationRef}>
           <div className="date-divider"><span>{searchText ? "搜索结果" : "月光洒落的此刻"}</span></div>
@@ -297,11 +315,12 @@ export default function App() {
               <div className="message-content">
                 <span className="sender">{message.role === "assistant" ? "银月龙姬" : "你"}</span>
                 <div className="bubble">{message.content}</div>
+                {message.role === "assistant" && message.id !== WELCOME.id && <button className="copy-reply" type="button" onClick={() => copyReply(message)} aria-label="复制银月龙姬的回复">{copiedMessageId === message.id ? "已复制" : "复制回复"}</button>}
                 {message.role === "user" && <button className="remember-button" type="button" onClick={() => addMemory(message.content)} disabled={memories.includes(message.content)}>＋ 记住这句话</button>}
               </div>
             </article>
           ))}
-          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing">正在想怎么回答你……</div></div></article>}
+          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
         </div>
         <section className="memory-panel">
           <div className="memory-heading"><div><span className="eyebrow">PERSONAL MEMORY</span><strong>我们的记忆 · {memories.length}/30</strong></div><span className="memory-hint">仅保存在当前设备</span></div>
