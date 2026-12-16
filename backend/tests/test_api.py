@@ -80,3 +80,14 @@ def test_health_reports_configured_provider(monkeypatch):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["ai_ready"] is True
+
+
+def test_chat_accepts_tone_preference(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
+    response = client.post("/api/chat", json={"message": "你好", "tone": "理性"})
+    assert response.status_code == 200
+
+
+def test_chat_rejects_unknown_tone():
+    response = client.post("/api/chat", json={"message": "你好", "tone": "unknown"})
+    assert response.status_code == 422
