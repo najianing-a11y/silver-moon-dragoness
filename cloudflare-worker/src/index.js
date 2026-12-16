@@ -161,6 +161,10 @@ export default {
       }, 200, origin);
     }
 
+    if ((request.method === "GET" || request.method === "HEAD") && !url.pathname.startsWith("/api/") && env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+
     if (url.pathname !== "/api/chat" || request.method !== "POST") {
       return json({ detail: "Not found", service: "silver-moon-dragoness-api", version: VERSION }, 404, origin);
     }
