@@ -91,3 +91,17 @@ def test_chat_accepts_tone_preference(monkeypatch):
 def test_chat_rejects_unknown_tone():
     response = client.post("/api/chat", json={"message": "你好", "tone": "unknown"})
     assert response.status_code == 422
+
+
+
+def test_chat_rate_limit_returns_429_after_twenty_requests(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
+    from app.main import _chat_requests
+    _chat_requests.clear()
+    for _ in range(20):
+        response = client.post("/api/chat", json={"message": "你好"})
+        assert response.status_code == 200
+    limited = client.post("/api/chat", json={"message": "你好"})
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "60"
+    _chat_requests.clear()
