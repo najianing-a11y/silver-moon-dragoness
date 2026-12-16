@@ -112,7 +112,7 @@ export default function App() {
   }, []);
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
-  function selectRelevantMemories(query: string, items: string[], limit = 12) {
+  function selectRelevantMemories(query: string, items: string[], limit = 30) {
     const segments = query.toLocaleLowerCase().match(/[\u3400-\u4dbf\u4e00-\u9fff]+|[a-z0-9]+/gu) || [];
     const terms = segments.flatMap((segment) => {
       if (/^[\u3400-\u4dbf\u4e00-\u9fff]+$/u.test(segment)) {
@@ -174,7 +174,7 @@ export default function App() {
             signal: controller.signal,
             body: JSON.stringify({
               message: text,
-              history: next.slice(-20).map(({ role, content }) => ({ role, content })),
+              history: next.slice(-60).map(({ role, content }) => ({ role, content })),
               memories: selectRelevantMemories(text, [...memories, ...autoSummaries]),
               mood: "请根据对话自行判断角色当下情绪",
               tone: "请根据上下文自主调整表达语气",
@@ -375,13 +375,13 @@ export default function App() {
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
           <img className="profile-portrait" src={avatarSrc} alt="角色头像" /><span className="eyebrow">CHARACTER ARCHIVE</span><h2 id="profile-title">角色档案</h2><p className="profile-subtitle">由自定义设定定义角色人格</p>
-          <div className="character-editor"><div className="editor-topline"><div><span className="eyebrow">PERSONA STUDIO</span><p className="editor-hint">这里的自定义设定是角色的基本人格与身份来源。默认人格已移除；除头像外，不预设角色的身份、性格、关系或背景。请在下方写下希望角色遵守的完整设定，修改会自动保存并应用于后续对话。</p></div><span className="editor-save-state">自动保存</span></div><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色形象</strong><small>默认使用你提供的原图；上传其他图片可自定义替换。</small><div className="avatar-actions"><label className="avatar-upload-button">更换头像<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>使用默认原图</button></div></div></div><label className="character-field persona-field"><span>完整自定义角色设定 <small>角色的唯一人格来源</small></span><textarea className="persona-textarea" rows={16} maxLength={7000} value={characterEditorText} placeholder="在这里写下完整角色设定……" onChange={(event) => setCharacterSettings({name:"",appearance:"",personality:"",voice:"",relationship:"",world:"",custom:event.target.value})} /></label><div className="editor-footer"><span>{characterEditorText.length} / 7000 字符 · 自动保存到本设备</span><button className="character-reset" type="button" onClick={() => { if(window.confirm("清空自定义角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div></div>
+          <div className="character-editor"><div className="editor-topline"><div><span className="eyebrow">PERSONA STUDIO</span><p className="editor-hint">这里的自定义设定是角色的基本人格与身份来源。默认人格已移除；除头像外，不预设角色的身份、性格、关系或背景。请在下方写下希望角色遵守的完整设定，修改会自动保存并应用于后续对话。</p></div><span className="editor-save-state">自动保存</span></div><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色形象</strong><small>默认使用你提供的原图；上传其他图片可自定义替换。</small><div className="avatar-actions"><label className="avatar-upload-button">更换头像<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>使用默认原图</button></div></div></div><label className="character-field persona-field"><span>完整自定义角色设定 <small>角色的唯一人格来源</small></span><textarea className="persona-textarea" rows={18} maxLength={20000} value={characterEditorText} placeholder="在这里写下完整角色设定……" onChange={(event) => setCharacterSettings({name:"",appearance:"",personality:"",voice:"",relationship:"",world:"",custom:event.target.value})} /></label><div className="editor-footer"><span>{characterEditorText.length} / 20000 字符 · 自动保存到本设备</span><button className="character-reset" type="button" onClick={() => { if(window.confirm("清空自定义角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div></div>
           
         </section>
       </div>}
         <form className="composer" onSubmit={sendMessage}>
           <label htmlFor="chat-input" className="sr-only">输入消息</label>
-          <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="输入消息……" maxLength={4000} disabled={busy} />
+          <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="输入消息……" maxLength={16000} disabled={busy} />
           {busy && <button className="cancel-button" type="button" onClick={cancelReply}>停止回复</button>}
           <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息">发送 <span>↗</span></button>
         </form>
