@@ -25,18 +25,18 @@ Set these environment variables in the host's private dashboard, not in Git:
 
 The API's CORS default allows local Vite development only. Add the exact deployed frontend origin in `CORS_ORIGINS` for production. CORS is a browser policy, not authentication or abuse protection; a public model-backed endpoint should also have rate limiting, usage caps, and preferably user authentication before broad release.
 
-## Guided free setup: Render + OpenRouter
+## Guided free setup: Render + Groq
 
 This repository includes a Render Blueprint at `render.yaml` so the backend can be created without writing deployment commands.
 
-1. Create an OpenRouter account and generate an API key in its private key dashboard: https://openrouter.ai/settings/keys
+1. Create a Groq account and generate an API key in Groq Console: https://console.groq.com/keys
 2. Open the Render dashboard and choose **New → Blueprint**. Connect the GitHub account that owns this repository, then select `najianing-a11y/silver-moon-dragoness`.
-3. Render reads `render.yaml`. When prompted for `AI_API_KEY`, paste the OpenRouter key into Render's secret field. Do not put it in GitHub, this chat, or any `VITE_*` variable.
+3. Render reads `render.yaml`. When prompted for `AI_API_KEY`, paste the Groq key into Render's secret field. Do not put it in GitHub, this chat, or any `VITE_*` variable.
 4. Create the service and wait for its deploy to finish. Copy the service's HTTPS origin, for example `https://silver-moon-dragoness-api.onrender.com`.
 5. In the GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and create a repository variable named `VITE_API_BASE_URL` with that HTTPS origin (no trailing slash). This URL is public; it is not a secret.
 6. Open **Actions → Deploy mobile preview → Run workflow** on the `main` branch. After the Pages deployment succeeds, refresh the website. The status should change to **真实 AI 已连接** if the backend health endpoint confirms the provider is configured.
 
-The blueprint selects OpenRouter's `openrouter/free` dynamic free-model router. OpenRouter currently documents a limit of 20 requests/minute and 50 free-model requests/day for accounts that have not purchased credits; failed attempts also count toward the daily cap, and model availability can change. Do not add credits or configure paid fallback if you want to keep this setup strictly free.
+The blueprint uses Groq's OpenAI-compatible API and the `openai/gpt-oss-120b` model. Groq documents a Free Plan for this model with a base limit of 10 requests/minute, 100 requests/day, 8K tokens/minute, and 200K tokens/day. Exact limits are organization-specific; check your Groq Console limits page before relying on them. Requests above the free quota are rate-limited rather than silently switching to a paid model.
 
 Render's Free web services sleep after 15 minutes without inbound traffic and can take about a minute to wake. Render also describes Free instances as suitable for hobby projects and testing, not production. This is expected; the first chat after inactivity may be slow.
 
@@ -61,7 +61,7 @@ The adapter expects an OpenAI-compatible `/chat/completions` endpoint. Keep the 
 
 ## OpenAI-compatible provider examples
 
-The existing adapter can connect to services that expose the standard `/chat/completions` route. These are examples only; check your account dashboard for current model availability and limits before configuring anything.
+The existing adapter can connect to services that expose the standard `/chat/completions` route. Groq is the preselected provider. The following alternative is optional; check your account dashboard for current model availability and limits before configuring anything.
 
 ### OpenRouter free models
 
