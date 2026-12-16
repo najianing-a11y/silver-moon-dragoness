@@ -58,10 +58,10 @@ jobs:
             else
               .result.deployments[0] |
               "Deployment ID: " + (.id // "unknown") +
-              "\\nCreated: " + (.created_on // "unknown") +
-              "\\nSource: " + (.source // "unknown") +
-              "\\nVersions:\\n" +
-              ([.versions[]? | "  - " + .version_id + " (" + (.percentage | tostring) + "% traffic)"] | join("\\n"))
+              "\nCreated: " + (.created_on // "unknown") +
+              "\nSource: " + (.source // "unknown") +
+              "\nVersions:\n" +
+              ([.versions[]? | "  - " + .version_id + " (" + (.percentage | tostring) + "% traffic)"] | join("\n"))
             end
           ' <<<"$deployments"
 
