@@ -122,3 +122,10 @@ The preview supports restoring exported JSON backups. It validates file size, st
 The preview includes a character archive, optional once-per-day check-in, a simple interaction progress score, quick conversation starters, and local chat search. The progress score is transparent and capped; it does not decay or penalize missed days. Character details and progress are local UI features and do not make demo replies more intelligent.
 
 The JSON backup includes chat, memories, mood, progress score, and the latest check-in date. Restore validates the backup and asks before replacing local data.
+
+
+### Connection status
+
+The status indicator distinguishes the local simulated preview, a connected mock backend, a configured OpenAI-compatible model backend, and an unavailable backend. A healthy /health response alone does not mean a real model is configured: the API reports ai_ready separately. The browser also applies a 60-second timeout to chat requests.
+
+Character details are maintained in frontend/src/data/character.ts so the profile can be reused consistently by future UI and prompt-building work.
