@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; id: number };
 type Mood = "开心" | "平静" | "好奇" | "疲惫" | "低落";
@@ -94,6 +94,43 @@ export default function App() {
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
 
+  async function importData(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert("备份文件超过 2 MB，暂不支持导入。");
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object") throw new Error("invalid");
+      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown };
+      if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
+      if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
+      const restoredMessages: Message[] = data.messages.map((item, index) => {
+        if (!item || typeof item !== "object") throw new Error("invalid");
+        const row = item as { role?: unknown; content?: unknown; id?: unknown };
+        if ((row.role !== "user" && row.role !== "assistant") || typeof row.content !== "string" || row.content.length > 8000) throw new Error("invalid");
+        return { role: row.role, content: row.content, id: typeof row.id === "number" && Number.isFinite(row.id) ? row.id : Date.now() + index };
+      });
+      const restoredMemories = data.memories.map((item) => {
+        if (typeof item !== "string" || item.length > 240 || !item.trim()) throw new Error("invalid");
+        return item.trim();
+      });
+      const restoredMood = MOODS.includes(data.mood as Mood) ? data.mood as Mood : "平静";
+      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆和心情。确定继续吗？")) return;
+      setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
+      setMemories(restoredMemories);
+      setMood(restoredMood);
+      window.alert("备份导入成功，数据已更新。");
+    } catch (error) {
+      window.alert(error instanceof Error && error.message === "limit"
+        ? "备份中的聊天或记忆数量超过当前版本上限。"
+        : "无法读取这个备份。请确认它是银月龙姬导出的有效 JSON 文件。");
+    }
+  }
+
   return (
     <main className="app-shell">
       <aside className="side-panel">
@@ -116,6 +153,7 @@ export default function App() {
           <div className="topbar-actions">
             <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
+            <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
             <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空聊天</button>
           </div>
         </header>
