@@ -151,7 +151,7 @@ export default function App() {
       setMemories(restoredMemories);
       setMood(restoredMood);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
-      setCheckinDate(typeof data.checkinDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
+      setCheckinDate(typeof data.checkinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
       window.alert("备份导入成功，数据已更新。");
     } catch (error) {
       window.alert(error instanceof Error && error.message === "limit"
