@@ -121,3 +121,6 @@ html,body,#root{filter:none!important;backdrop-filter:none!important;-webkit-bac
 
 /* 0.6.0 conversation tone controls */
 .tone-card{margin-top:14px;padding:15px;border:1px solid #ffffff14;border-radius:16px;background:#ffffff08}.tone-options{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tone{border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;color:#c9bfd8;padding:6px 9px;font-size:10px;cursor:pointer}.tone.active{background:#bca5df;color:#261d36;border-color:#bca5df}.tone-card p{margin:9px 0 0;color:#8f849f;font-size:9px;line-height:1.6}@media(max-width:760px){.tone-card{grid-column:1/-1;margin-top:10px;padding:10px}}
+
+/* 0.7.0 memory search and management */
+.memory-tools{display:flex;gap:8px;margin-top:8px}.memory-tools input{flex:1;min-width:0;background:#211d2d;border:1px solid #ffffff16;border-radius:9px;padding:8px 10px;color:#fff;font-size:10px;outline:none}.memory-tools button{border:1px solid #ffffff1c;border-radius:9px;background:#ffffff08;color:#c9b7d9;padding:0 10px;font-size:10px;cursor:pointer;white-space:nowrap}.memory-empty{font-size:10px;color:#91869f;padding:6px}.memory-list{max-height:110px}
