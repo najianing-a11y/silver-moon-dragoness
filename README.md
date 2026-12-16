@@ -115,3 +115,10 @@ This is an independent open-source project and is not affiliated with any model 
 ### Backup restore
 
 The preview supports restoring exported JSON backups. It validates file size, structure, message roles and content lengths, and memory limits before asking for confirmation. Invalid files do not replace current local data.
+
+
+## Companion features
+
+The preview includes a character archive, optional once-per-day check-in, a simple interaction progress score, quick conversation starters, and local chat search. The progress score is transparent and capped; it does not decay or penalize missed days. Character details and progress are local UI features and do not make demo replies more intelligent.
+
+The JSON backup includes chat, memories, mood, progress score, and the latest check-in date. Restore validates the backup and asks before replacing local data.
