@@ -273,11 +273,11 @@ export default function App() {
         </div>
         <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">EARLY ACCESS · 0.7.0</div>
+        <div className="side-footer">MOONLIGHT EDITION · 1.0.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
-          <div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div>
+          <div className="topbar-title"><img className="topbar-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div></div>
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
@@ -317,8 +317,8 @@ export default function App() {
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
-          <span className="eyebrow">CHARACTER ARCHIVE</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
-          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,喜好:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银白长发、紫色眼眸与白色龙角的银月龙姬" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
+          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,说话方式:PROFILE.voice,相处原则:PROFILE.bond,兴趣:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>
       </div>}
