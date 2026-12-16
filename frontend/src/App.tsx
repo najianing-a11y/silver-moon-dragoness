@@ -14,6 +14,7 @@ const MOODS: Mood[] = ["开心", "平静", "好奇", "疲惫", "低落"];
 const TONES: Tone[] = ["自然", "温柔", "活泼", "理性", "简洁"];
 const RELATION_KEY = "silver-moon-dragoness-bond-v1";
 const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
+const ADULT_MODE_KEY = "silver-moon-dragoness-adult-mode-v1";
 const QUICK_PROMPTS = ["今天给我一点鼓励吧", "讲一个月光庭院的小故事", "我们来玩一道谜题", "帮我整理今天的计划"];
 
 
@@ -52,6 +53,7 @@ export default function App() {
     return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
   });
   const [checkinDate, setCheckinDate] = useState(() => localStorage.getItem(CHECKIN_KEY) || "");
+  const [adultMode, setAdultMode] = useState(() => localStorage.getItem(ADULT_MODE_KEY) === "true");
   const [showProfile, setShowProfile] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [input, setInput] = useState("");
@@ -67,6 +69,11 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(TONE_KEY, tone); } catch {} }, [tone]);
   useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
   useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
+  useEffect(() => { try { localStorage.setItem(ADULT_MODE_KEY, String(adultMode)); } catch {} }, [adultMode]);
+  function toggleAdultMode() {
+    if (adultMode) { setAdultMode(false); return; }
+    if (window.confirm("成人模式仅面向年满 18 周岁的用户。确认你已年满 18 周岁，并希望开启成熟亲密互动吗？")) setAdultMode(true);
+  }
 
   useEffect(() => {
     if (!API_BASE) { setApiStatus("demo"); return; }
@@ -142,7 +149,8 @@ export default function App() {
               history: next.slice(-20).map(({ role, content }) => ({ role, content })),
               memories: selectRelevantMemories(text, memories),
               mood,
-              tone
+              tone,
+              adultMode
             })
           });
           if (!response.ok) {
@@ -213,7 +221,7 @@ export default function App() {
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ schemaVersion: 3, exportedAt: new Date().toISOString(), messages, memories, mood, tone, bond, checkinDate }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 4, exportedAt: new Date().toISOString(), messages, memories, mood, tone, bond, checkinDate, adultMode }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -229,7 +237,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; tone?: unknown; bond?: unknown; checkinDate?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; tone?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -249,6 +257,7 @@ export default function App() {
       setMemories(restoredMemories);
       setMood(restoredMood);
       setTone(restoredTone);
+      setAdultMode(data.adultMode === true);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
       setCheckinDate(typeof data.checkinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
       window.alert("备份导入成功，数据已更新。");
@@ -283,7 +292,7 @@ export default function App() {
         </div>
         <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">MOONLIGHT EDITION · 0.8.0</div>
+        <div className="side-footer">MOONLIGHT EDITION · 0.9.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
@@ -291,6 +300,7 @@ export default function App() {
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
+            <button className={`clear-button adult-toggle ${adultMode ? "enabled" : ""}`} type="button" onClick={toggleAdultMode} aria-pressed={adultMode}>18+ {adultMode ? "已开启" : "成人模式"}</button>
             <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "真实 AI 已连接" : apiStatus === "mock" ? "模拟后端已连接" : apiStatus === "unconfigured" ? "后端已连接 · AI 未配置" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
@@ -299,6 +309,7 @@ export default function App() {
           <div className="mobile-preferences" aria-label="快速调整对话偏好">
             <span>心情</span>
             {MOODS.map((item) => <button key={item} type="button" className={mood === item ? "active" : ""} aria-pressed={mood === item} onClick={() => setMood(item)}>{item}</button>)}
+            <button type="button" className={`adult-mobile-toggle ${adultMode ? "active" : ""}`} onClick={toggleAdultMode} aria-pressed={adultMode}>18+ {adultMode ? "已开启" : "成人模式"}</button>
             <label htmlFor="mobile-tone">语气</label>
             <select id="mobile-tone" value={tone} onChange={(event) => setTone(event.target.value as Tone)} aria-label="选择对话风格">
               {TONES.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -337,7 +348,7 @@ export default function App() {
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
           <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银白长发、紫色眼眸与白色龙角的银月龙姬" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
-          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,说话方式:PROFILE.voice,相处原则:PROFILE.bond,兴趣:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,说话方式:PROFILE.voice,相处原则:PROFILE.bond,成人模式:PROFILE.adultMode,兴趣:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>
       </div>}
