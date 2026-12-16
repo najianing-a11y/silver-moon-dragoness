@@ -1,0 +1,84 @@
+name: Cloudflare Worker read-only diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: silver-moon-dragoness
+    steps:
+      - name: Check required secrets are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN}" || -z "${CLOUDFLARE_ACCOUNT_ID}" ]]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions repository secrets."
+            exit 1
+          fi
+
+      - name: Read active deployment and version binding metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          api_get() {
+            local url="$1"
+            local response
+            response="$(curl --silent --show-error --fail-with-body \
+              --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              --header "Content-Type: application/json" \
+              "$url")" || {
+                echo "::error::Cloudflare API request failed. Check token scope, permissions, Account ID, and Worker name."
+                return 1
+              }
+            if ! jq -e '.success == true' >/dev/null <<<"$response"; then
+              echo "::error::Cloudflare API returned an unsuccessful response:"
+              jq '{success, errors}' <<<"$response"
+              return 1
+            fi
+            printf '%s' "$response"
+          }
+
+          base="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers"
+          deployments="$(api_get "${base}/scripts/${WORKER_NAME}/deployments?per_page=5")"
+
+          echo "## Active deployment"
+          jq -r '
+            .result.deployments[0] as $d |
+            if $d == null then
+              "No deployment was returned."
+            else
+              "Deployment ID: ($d.id)\nCreated: ($d.created_on)\nSource: ($d.source)\nVersions:"
+              , ($d.versions[] | "  - (.version_id) ((.percentage)% traffic)")
+            end
+          ' <<<"$deployments"
+
+          mapfile -t version_ids < <(jq -r '.result.deployments[0].versions[]?.version_id // empty' <<<"$deployments")
+          if (( ${#version_ids[@]} == 0 )); then
+            echo "::error::The latest deployment did not contain a version ID."
+            exit 1
+          fi
+
+          for version_id in "${version_ids[@]}"; do
+            version="$(api_get "${base}/workers/${WORKER_NAME}/versions/${version_id}")"
+            echo
+            echo "## Version ${version_id}: binding names and types only"
+            jq '{
+              id: .result.id,
+              number: .result.number,
+              created_on: .result.created_on,
+              bindings: [(.result.bindings // [])[] | {name, type}]
+            }' <<<"$version"
+          done
+
+          echo
+          echo "Diagnostic complete. Secret values and Worker source code were not requested or printed."
