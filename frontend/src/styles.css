@@ -1,3 +1,4 @@
+/* Generated using AppDeploy UI skill */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
 
 :root{font-family:'Noto Sans SC',sans-serif;color:#f5f1ff;background:#100e1b;font-synthesis:none;text-rendering:optimizeLegibility}
@@ -191,4 +192,22 @@ button:focus-visible,input:focus-visible{outline:2px solid #d9c7ff;outline-offse
   .clear-button{padding:6px 7px;font-size:9px}
   .message-content{max-width:calc(100% - 39px)}
   .composer button{padding:0 12px}
+}
+
+
+/* 0.8.0: small, useful conversation actions */
+.copy-reply{align-self:flex-start;border:1px solid #ffffff18;border-radius:999px;background:#ffffff08;color:#bcaed0;padding:5px 10px;font-size:10px;cursor:pointer;transition:background .18s ease,color .18s ease}
+.copy-reply:hover{background:#bca5df22;color:#f2eaff}
+.mobile-preferences{display:none}
+@media(max-width:760px){
+  .mobile-preferences{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:7px 1px 1px;margin-top:2px}
+  .mobile-preferences::-webkit-scrollbar{display:none}
+  .mobile-preferences>span,.mobile-preferences>label{flex:0 0 auto;color:#91869f;font-size:9px;margin:0 2px}
+  .mobile-preferences button{flex:0 0 auto;border:1px solid #ffffff18;border-radius:999px;background:#ffffff06;color:#c8bdd8;padding:5px 9px;font-size:9px;white-space:nowrap}
+  .mobile-preferences button.active{border-color:#cbb4ec88;background:#bca5df25;color:#f0e5ff}
+  .mobile-preferences select{flex:0 0 auto;max-width:82px;border:1px solid #ffffff20;border-radius:8px;background:#211d2d;color:#e9dff5;padding:5px 7px;font-size:9px}
+  .copy-reply{padding:5px 9px;min-height:28px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
