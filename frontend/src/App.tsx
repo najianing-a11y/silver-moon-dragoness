@@ -46,6 +46,7 @@ export default function App() {
   });
   const [tone, setTone] = useState<Tone>(() => { const saved = localStorage.getItem(TONE_KEY); return TONES.includes(saved as Tone) ? saved as Tone : "自然"; });
   const [memoryDraft, setMemoryDraft] = useState("");
+  const [memorySearch, setMemorySearch] = useState("");
   const [bond, setBond] = useState(() => {
     const value = Number(localStorage.getItem(RELATION_KEY) || "0");
     return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
@@ -76,16 +77,24 @@ export default function App() {
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
   function selectRelevantMemories(query: string, items: string[], limit = 12) {
-    const terms = query.toLowerCase().match(/[\\p{L}\\p{N}]{2,}/gu) || [];
-    if (!terms.length) return items.slice(-limit);
+    const segments = query.toLocaleLowerCase().match(/[\\p{Script=Han}]+|[a-z0-9]+/gu) || [];
+    const terms = segments.flatMap((segment) => {
+      if (/^\\p{Script=Han}+$/u.test(segment)) {
+        if (segment.length < 2) return [];
+        return Array.from({ length: segment.length - 1 }, (_, index) => segment.slice(index, index + 2));
+      }
+      return segment.length > 1 ? [segment] : [];
+    });
     const uniqueTerms = [...new Set(terms)];
-    return items.map((content, index) => {
-      const normalized = content.toLowerCase();
-      const score = uniqueTerms.reduce((total, term) => total + (normalized.includes(term) ? 1 + Math.min(term.length, 6) / 10 : 0), 0);
+    if (!uniqueTerms.length) return items.slice(-limit);
+    const ranked = items.map((content, index) => {
+      const normalized = content.toLocaleLowerCase();
+      const score = uniqueTerms.reduce((total, term) => total + (normalized.includes(term) ? (term.length > 2 ? 2 : 1) : 0), 0);
       return { content, index, score };
     }).filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || b.index - a.index)
       .slice(0, limit).map((item) => item.content);
+    return ranked.length ? ranked : items.slice(-Math.min(4, limit));
   }
 
   function cancelReply() {
@@ -144,7 +153,9 @@ export default function App() {
   }
   function addMemory(value: string) {
     const clean = value.trim();
-    if (!clean || memories.includes(clean) || memories.length >= 30) return;
+    if (!clean) return;
+    if (clean.length > 240) { window.alert("每条记忆最多 240 个字符。"); return; }
+    if (memories.some((item) => item.toLocaleLowerCase() === clean.toLocaleLowerCase()) || memories.length >= 30) return;
     setMemories((items) => [...items, clean]);
     setMemoryDraft("");
   }
@@ -286,7 +297,10 @@ export default function App() {
             <input value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} placeholder="写下一件希望银月龙姬记住的事……" maxLength={240} />
             <button type="submit" disabled={!memoryDraft.trim() || memories.length >= 30}>保存记忆</button>
           </form>
-          {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => editMemory(index)} aria-label="编辑这条记忆">编辑</button><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}</div>}
+          {memories.length > 0 && <div className="memory-tools"><input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="搜索已保存的记忆…" aria-label="搜索已保存的记忆" /><button type="button" onClick={() => { if (window.confirm("确定删除全部 记忆吗？此操作无法撤销。")) { setMemories([]); setMemorySearch(""); } }}>清空记忆</button></div>}
+          {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => ({ item, index })).filter(({ item }) => !memorySearch.trim() || item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())).map(({ item, index }) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => editMemory(index)} aria-label="编辑这条记忆">编辑</button><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}
+            {memories.every((item) => !item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())) && memorySearch.trim() && <span className="memory-empty">没有找到匹配的记忆。</span>}
+          </div>}
         </section>
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
