@@ -115,3 +115,6 @@ html,body,#root{filter:none!important;backdrop-filter:none!important;-webkit-bac
 .bond-reset:hover{color:#e0d2f5}
 .memory-item button{flex:0 0 auto;border:0;background:transparent;color:#bca5df;font-size:10px;cursor:pointer;padding:2px 3px}
 .memory-item button:last-child{color:#d9a9b8;font-size:15px}
+
+/* 0.6.0 conversation controls */
+.cancel-button{border:1px solid #c6a9ed66;background:#342847;color:#eadfff;border-radius:14px;padding:0 16px;min-height:48px;cursor:pointer;white-space:nowrap}.cancel-button:hover{background:#49345f}.composer{gap:10px}.composer input{min-width:0}
