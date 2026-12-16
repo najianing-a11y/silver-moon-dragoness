@@ -116,3 +116,13 @@ The score is a lightweight, user-visible progress indicator, not a measure of af
 - The backend health endpoint now reports whether the configured OpenAI-compatible provider has all required server-side settings.
 - The frontend distinguishes a local demo, a connected mock backend, a configured real-model backend, and an unavailable backend. A healthy mock API is never labelled as a real AI connection.
 - Chat requests have a 60-second browser-side timeout; provider credentials remain backend-only.
+
+
+## Version 0.5.0 — Quality and transparency
+
+- Character profile extracted into a reusable TypeScript data module.
+- Saved memories can be edited as well as deleted.
+- Interaction progress and daily check-in can be reset independently from chat and memories.
+- Frontend chat requests time out after 60 seconds.
+- Connection status differentiates demo, mock backend, configured real AI, unconfigured backend, and unreachable backend.
+- Frontend, backend metadata, and preview UI version labels aligned to 0.5.0.
