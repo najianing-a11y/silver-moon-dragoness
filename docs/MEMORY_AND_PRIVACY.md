@@ -17,3 +17,8 @@ When a real backend is configured, the explicitly saved memories and recent conv
 ## Backup
 
 Use **导出备份** to download a JSON file containing the current conversation, saved memories, selected mood, and export timestamp. Keep the backup somewhere private. Import is intentionally not enabled yet to avoid silently overwriting existing data.
+
+
+## 备份恢复
+
+用户可导入银月龙姬导出的 JSON 备份。导入前会检查文件大小、JSON 结构、消息角色与内容长度、记忆数量和长度；校验通过后仍需用户确认，才会替换当前设备上的聊天、记忆和心情。无效文件不会覆盖现有数据。
