@@ -77,9 +77,9 @@ export default function App() {
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
   function selectRelevantMemories(query: string, items: string[], limit = 12) {
-    const segments = query.toLocaleLowerCase().match(/[\p{Script=Han}]+|[a-z0-9]+/gu) || [];
+    const segments = query.toLocaleLowerCase().match(/[\u3400-\u4dbf\u4e00-\u9fff]+|[a-z0-9]+/gu) || [];
     const terms = segments.flatMap((segment) => {
-      if (/^\p{Script=Han}+$/u.test(segment)) {
+      if (/^[\u3400-\u4dbf\u4e00-\u9fff]+$/u.test(segment)) {
         if (segment.length < 2) return [];
         return Array.from({ length: segment.length - 1 }, (_, index) => segment.slice(index, index + 2));
       }
