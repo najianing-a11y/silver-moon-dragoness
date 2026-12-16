@@ -68,3 +68,7 @@ html,body,#root{filter:none!important;backdrop-filter:none!important;-webkit-bac
 @media(max-width:760px){.mood-card{display:none}.memory-panel{margin:10px 12px 0}.memory-heading{align-items:flex-start}.memory-hint{font-size:9px}.memory-form button{padding:0 9px}.memory-list{max-height:56px}.topbar-actions{flex-wrap:wrap;justify-content:flex-end}}
 
 @media(max-width:760px){.mood-card{display:block;grid-column:1/-1;margin:12px 0 0;padding:10px}.mood-options{margin-top:7px}.mood{padding:6px 10px}}
+
+.import-button{display:inline-flex;align-items:center;position:relative;cursor:pointer}
+.import-button input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.import-button:focus-within{outline:2px solid #bca5df;outline-offset:2px}
