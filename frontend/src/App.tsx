@@ -8,7 +8,7 @@ const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const SUMMARY_KEY = "silver-moon-dragoness-auto-summaries-v1";
 const SUMMARY_COUNT_KEY = "silver-moon-dragoness-summary-count-v1";
 const CHARACTER_KEY = "silver-moon-dragoness-custom-character-v1";
-const AVATAR_KEY = "silver-moon-dragoness-custom-avatar-v1";
+const AVATAR_KEY = "silver-moon-dragoness-custom-avatar-v2";
 const DEFAULT_CHARACTER = {"name":"银月龙姬","appearance":"银白长发、紫罗兰眼睛、白色龙角、紫白龙翼与龙尾。","personality":"温柔但不软弱，成熟、聪慧、坦率、有主见；开心时灵动，熟悉时俏皮，亲密时深情而大胆。","voice":"自然鲜活的简体中文。根据聊天气氛自主调整温柔、活泼、认真、俏皮或暧昧的语气。","relationship":"把用户视为重要的成年伙伴；亲密互动尊重双方自主与明确同意。","world":"来自星海边缘的月光庭院，喜欢月光、星空、故事、游戏与探索。","custom":"保持角色一致，有自己的判断和偏好。不要无故跳出角色；需要准确解释事实或处理现实任务时，优先保证真实和有帮助。"} as const;
 type CharacterSettings = { name:string; appearance:string; personality:string; voice:string; relationship:string; world:string; custom:string };
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
@@ -45,7 +45,7 @@ export default function App() {
   const [summaryCount, setSummaryCount] = useState(() => Math.max(0, Number(localStorage.getItem(SUMMARY_COUNT_KEY) || "0") || 0));
   const [characterSettings, setCharacterSettings] = useState<CharacterSettings>(() => { try { return { ...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem(CHARACTER_KEY) || "{}") }; } catch { return { ...DEFAULT_CHARACTER }; } });
   const [avatarData, setAvatarData] = useState(() => localStorage.getItem(AVATAR_KEY) || "");
-  const avatarSrc = avatarData || `${import.meta.env.BASE_URL}mascot.svg`;
+  const avatarSrc = avatarData || `${import.meta.env.BASE_URL}mascot.jpg`;
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memorySearch, setMemorySearch] = useState("");
   const [bond, setBond] = useState(() => {
@@ -289,6 +289,16 @@ export default function App() {
     }
   }
 
+  const characterEditorText = [
+    characterSettings.name ? `角色名称：${characterSettings.name}` : "",
+    characterSettings.appearance ? `外观设定：${characterSettings.appearance}` : "",
+    characterSettings.personality ? `性格与个性：${characterSettings.personality}` : "",
+    characterSettings.voice ? `说话方式：${characterSettings.voice}` : "",
+    characterSettings.relationship ? `与你的关系：${characterSettings.relationship}` : "",
+    characterSettings.world ? `背景与世界观：${characterSettings.world}` : "",
+    characterSettings.custom
+  ].filter(Boolean).join("\n\n");
+
   return (
     <main className="app-shell">
       <aside className="side-panel">
@@ -348,7 +358,7 @@ export default function App() {
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
           <img className="profile-portrait" src={avatarSrc} alt="银月龙姬头像" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
-          <div className="character-editor"><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色头像</strong><small>上传后保持原图，不重绘、不改画风。</small><label className="avatar-upload-button">从设备选择图片<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>恢复默认头像</button></div></div><p className="editor-hint">在这里自由定义角色的外观、性格、说话方式和世界观。保存后会用于后续 AI 对话。</p>{([["name","角色名称"],["appearance","外观设定"],["personality","性格与个性"],["voice","说话方式"],["relationship","与你的关系"],["world","背景与世界观"],["custom","补充指令"]] as const).map(([key,label]) => <label className="character-field" key={key}><span>{label}</span><textarea rows={key==="name"?1:3} maxLength={key==="custom"?1500:1000} value={characterSettings[key]} onChange={(event) => setCharacterSettings((current) => ({...current,[key]:event.target.value}))} /></label>)}<button className="character-reset" type="button" onClick={() => { if(window.confirm("恢复银月龙姬默认角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div>
+          <div className="character-editor"><div className="editor-topline"><div><span className="eyebrow">PERSONA STUDIO</span><p className="editor-hint">把角色的性格、经历、关系、语气与世界观写在同一个设定框里。支持自由发挥，修改会自动保存并应用于后续对话。</p></div><span className="editor-save-state">自动保存</span></div><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色形象</strong><small>默认使用你提供的原图；上传其他图片可自定义替换。</small><div className="avatar-actions"><label className="avatar-upload-button">更换头像<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>使用默认原图</button></div></div></div><label className="character-field persona-field"><span>完整角色设定 <small>所有设定集中在一个编辑框</small></span><textarea className="persona-textarea" rows={16} maxLength={7000} value={characterEditorText} placeholder="在这里写下完整角色设定……" onChange={(event) => setCharacterSettings({name:"",appearance:"",personality:"",voice:"",relationship:"",world:"",custom:event.target.value})} /></label><div className="editor-footer"><span>{characterEditorText.length} / 7000 字符 · 自动保存到本设备</span><button className="character-reset" type="button" onClick={() => { if(window.confirm("恢复银月龙姬默认角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div></div>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>
       </div>}
