@@ -16,7 +16,7 @@ An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragon
 
 ## Memory and backup\n\nThe browser preview stores chat history, selected mood, and memories locally on the current device. You can add memories manually, save a message as a memory, remove memories, clear the chat, and export a JSON backup. Local browser storage is not encrypted or synced. If a real backend is configured, the explicitly saved memories and recent chat context are sent to that backend and selected model provider. See [docs/MEMORY_AND_PRIVACY.md](docs/MEMORY_AND_PRIVACY.md).\n\n## One-click backend deployment (low-cost prototype)
 
-The repository includes a Render Blueprint (`render.yaml`) preconfigured for DeepSeek API. Follow [the backend deployment guide](docs/DEPLOY_BACKEND.md) to create the service, add your DeepSeek API key as a Render secret, and set the public backend URL as the GitHub Actions variable `VITE_API_BASE_URL`. The API key must never be placed in this repository or in a frontend environment variable.
+The repository includes a Cloudflare Worker API adapter in `cloudflare-worker/`. Follow [the backend deployment guide](docs/DEPLOY_BACKEND.md) to deploy it, add your DeepSeek API key as a Cloudflare Worker secret, and set the public Worker URL as the GitHub Actions variable `VITE_API_BASE_URL`. The API key must never be placed in this repository or in a frontend environment variable.
 
 ## Configure a real model (optional)
 
