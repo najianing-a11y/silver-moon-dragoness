@@ -42,7 +42,17 @@ export default function App() {
   const [memories, setMemories] = useState<string[]>(() => readList(MEMORY_KEY, []));
   const [autoSummaries, setAutoSummaries] = useState<string[]>(() => readList(SUMMARY_KEY, []));
   const [summaryCount, setSummaryCount] = useState(() => Math.max(0, Number(localStorage.getItem(SUMMARY_COUNT_KEY) || "0") || 0));
-  const [characterSettings, setCharacterSettings] = useState<CharacterSettings>(() => { try { return { ...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem(CHARACTER_KEY) || "{}") }; } catch { return { ...DEFAULT_CHARACTER }; } });
+  const [characterSettings, setCharacterSettings] = useState<CharacterSettings>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHARACTER_KEY) || "{}") as Partial<CharacterSettings>;
+      const legacyDefaults: CharacterSettings = { name:"银月龙姬", appearance:"银白长发、紫罗兰眼睛、白色龙角、紫白龙翼与龙尾。", personality:"温柔但不软弱，成熟、聪慧、坦率、有主见；开心时灵动，熟悉时俏皮，亲密时深情而大胆。", voice:"自然鲜活的简体中文。根据聊天气氛自主调整温柔、活泼、认真、俏皮或暧昧的语气。", relationship:"把用户视为重要的成年伙伴；亲密互动尊重双方自主与明确同意。", world:"来自星海边缘的月光庭院，喜欢月光、星空、故事、游戏与探索。", custom:"保持角色一致，有自己的判断和偏好。不要无故跳出角色；需要准确解释事实或处理现实任务时，优先保证真实和有帮助。" };
+      const clean = { ...DEFAULT_CHARACTER, ...saved };
+      (Object.keys(legacyDefaults) as (keyof CharacterSettings)[]).forEach((key) => {
+        if (clean[key] === legacyDefaults[key]) clean[key] = "";
+      });
+      return clean;
+    } catch { return { ...DEFAULT_CHARACTER }; }
+  });
   const [avatarData, setAvatarData] = useState(() => localStorage.getItem(AVATAR_KEY) || "");
   const avatarSrc = avatarData || `${import.meta.env.BASE_URL}mascot.jpg`;
   const [memoryDraft, setMemoryDraft] = useState("");
@@ -132,7 +142,7 @@ export default function App() {
       await navigator.clipboard.writeText(message.content);
       setCopiedMessageId(message.id);
     } catch {
-      window.prompt("复制银月龙姬的回复：", message.content);
+      window.prompt("复制回复：", message.content);
     }
   }
 
@@ -292,7 +302,7 @@ export default function App() {
     } catch (error) {
       window.alert(error instanceof Error && error.message === "limit"
         ? "备份中的聊天或记忆数量超过当前版本上限。"
-        : "无法读取这个备份。请确认它是银月龙姬导出的有效 JSON 文件。");
+        : "无法读取这个备份。请确认它是有效的角色聊天备份。");
     }
   }
 
@@ -313,7 +323,7 @@ export default function App() {
         <div className="brand-copy"><span>PERSONA COMPANION</span><strong>自定义角色</strong></div>
         <div className="character-card">
           <img className="avatar-image" src={avatarSrc} alt="角色头像" />
-          <h2>{characterSettings.name || "银月龙姬"}</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
+          <h2>{characterSettings.name || "未命名角色"}</h2><p>人格由你的自定义设定决定</p><span className="status"><i /> 随时可以聊天</span>
           <button className="profile-open" type="button" onClick={() => setShowProfile(true)}>查看角色档案</button>
         </div>
         <div className="bond-card">
@@ -351,20 +361,20 @@ export default function App() {
             <article className={`message-row ${message.role}`} key={message.id}>
               {message.role === "assistant" && <img className="mini-avatar" src={avatarSrc} alt="" />}
               <div className="message-content">
-                <span className="sender">{message.role === "assistant" ? (characterSettings.name || "银月龙姬") : "你"}</span>
+                <span className="sender">{message.role === "assistant" ? (characterSettings.name || "角色") : "你"}</span>
                 <div className="bubble">{message.content}</div>
-                {message.role === "assistant" && true && <button className="copy-reply" type="button" onClick={() => copyReply(message)} aria-label="复制回复">{copiedMessageId === message.id ? "已复制" : "复制回复"}</button>}
+                {message.role === "assistant" && <button className="copy-reply" type="button" onClick={() => copyReply(message)} aria-label="复制回复">{copiedMessageId === message.id ? "已复制" : "复制回复"}</button>}
                 {message.role === "user" && <button className="remember-button" type="button" onClick={() => addMemory(message.content)} disabled={memories.includes(message.content)}>＋ 记住这句话</button>}
               </div>
             </article>
           ))}
-          {busy && <article className="message-row assistant"><img className="mini-avatar" src={avatarSrc} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
+          {busy && <article className="message-row assistant"><img className="mini-avatar" src={avatarSrc} alt="" /><div className="message-content"><span className="sender">{characterSettings.name || "角色"}</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
         </div>
         
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
-          <img className="profile-portrait" src={avatarSrc} alt="银月龙姬头像" /><span className="eyebrow">CHARACTER ARCHIVE</span><h2 id="profile-title">角色档案</h2><p className="profile-subtitle">由自定义设定定义角色人格</p>
+          <img className="profile-portrait" src={avatarSrc} alt="角色头像" /><span className="eyebrow">CHARACTER ARCHIVE</span><h2 id="profile-title">角色档案</h2><p className="profile-subtitle">由自定义设定定义角色人格</p>
           <div className="character-editor"><div className="editor-topline"><div><span className="eyebrow">PERSONA STUDIO</span><p className="editor-hint">这里的自定义设定是角色的基本人格与身份来源。默认人格已移除；除头像外，不预设角色的身份、性格、关系或背景。请在下方写下希望角色遵守的完整设定，修改会自动保存并应用于后续对话。</p></div><span className="editor-save-state">自动保存</span></div><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色形象</strong><small>默认使用你提供的原图；上传其他图片可自定义替换。</small><div className="avatar-actions"><label className="avatar-upload-button">更换头像<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>使用默认原图</button></div></div></div><label className="character-field persona-field"><span>完整自定义角色设定 <small>角色的唯一人格来源</small></span><textarea className="persona-textarea" rows={16} maxLength={7000} value={characterEditorText} placeholder="在这里写下完整角色设定……" onChange={(event) => setCharacterSettings({name:"",appearance:"",personality:"",voice:"",relationship:"",world:"",custom:event.target.value})} /></label><div className="editor-footer"><span>{characterEditorText.length} / 7000 字符 · 自动保存到本设备</span><button className="character-reset" type="button" onClick={() => { if(window.confirm("清空自定义角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div></div>
           
         </section>
