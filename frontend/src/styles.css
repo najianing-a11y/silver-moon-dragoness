@@ -66,3 +66,5 @@ html,body,#root{filter:none!important;backdrop-filter:none!important;-webkit-bac
 .remember-button{align-self:flex-start;border:0;background:transparent;color:#aa98c9;font-size:10px;padding:2px 5px;cursor:pointer}
 .remember-button:disabled{opacity:.35;cursor:default}
 @media(max-width:760px){.mood-card{display:none}.memory-panel{margin:10px 12px 0}.memory-heading{align-items:flex-start}.memory-hint{font-size:9px}.memory-form button{padding:0 9px}.memory-list{max-height:56px}.topbar-actions{flex-wrap:wrap;justify-content:flex-end}}
+
+@media(max-width:760px){.mood-card{display:block;grid-column:1/-1;margin:12px 0 0;padding:10px}.mood-options{margin-top:7px}.mood{padding:6px 10px}}
