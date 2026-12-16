@@ -41,3 +41,27 @@ The adapter expects an OpenAI-compatible `/chat/completions` endpoint. Keep the 
 - Monitor provider spend and set a hard usage limit where possible.
 - Review logs before enabling verbose request logging; never log API keys or full private conversations by default.
 - Add authentication and server-side rate limiting before sharing a model-backed endpoint publicly.
+
+## OpenAI-compatible provider examples
+
+The existing adapter can connect to services that expose the standard `/chat/completions` route. These are examples only; check your account dashboard for current model availability and limits before configuring anything.
+
+### OpenRouter free models
+
+- `AI_BASE_URL=https://openrouter.ai/api/v1`
+- `AI_MODEL=openrouter/free` (dynamic free-model routing) or a currently listed model ID ending in `:free`
+- `AI_API_KEY` is the key created in your OpenRouter account.
+
+OpenRouter currently documents 50 free-model requests per day and 20 per minute; failed attempts count toward the daily cap. Its free model list and availability can change. Do not add credits or enable paid fallback if the goal is a strict zero-cost setup.
+
+### Groq free plan
+
+- `AI_BASE_URL=https://api.groq.com/openai/v1`
+- `AI_MODEL` must be an exact model ID currently shown as available to your Groq account.
+- `AI_API_KEY` is the secret generated in Groq Console.
+
+Groq rate limits are model- and organization-specific. The official limits page currently lists `openai/gpt-oss-120b` on the Free Plan at 10 requests/minute, 100 requests/day, 8K tokens/minute, and 200K tokens/day; your account dashboard is authoritative and limits can change.
+
+### Privacy note
+
+Do not send highly sensitive personal information to any free-tier model provider. Review its data-use and retention terms first. For example, Google's Gemini API pricing page states that free-tier content may be used to improve Google products, while paid-tier content is not. This project does not automatically choose a provider or enable paid billing.
