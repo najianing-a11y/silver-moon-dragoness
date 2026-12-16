@@ -51,7 +51,7 @@ export default function App() {
   const [searchText, setSearchText] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline" | "demo">("checking");
+  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "mock" | "offline" | "demo">("checking");
   const conversationRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-100))); } catch {} }, [messages]);
@@ -63,7 +63,9 @@ export default function App() {
   useEffect(() => {
     if (!API_BASE) { setApiStatus("demo"); return; }
     fetch(`${API_BASE}/health`).then((r) => { if (!r.ok) throw new Error("offline"); return r.json(); })
-      .then(() => setApiStatus("online")).catch(() => setApiStatus("offline"));
+      .then((data: { ai_ready?: boolean; provider?: string }) => {
+        setApiStatus(data.ai_ready ? "online" : data.provider === "mock" ? "mock" : "offline");
+      }).catch(() => setApiStatus("offline"));
   }, []);
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
@@ -188,7 +190,7 @@ export default function App() {
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
-            <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
+            <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "真实 AI 已连接" : apiStatus === "mock" ? "模拟后端已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
             <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空聊天</button>
@@ -231,7 +233,7 @@ export default function App() {
           <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" disabled={busy} />
           <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息">发送 <span>↗</span></button>
         </form>
-        <p className="privacy-note">{apiStatus === "demo" ? "手机体验版 · 模拟回复 · 聊天、心情和记忆保存在当前设备" : "开发预览版 · 记忆由你管理，可随时删除或导出"}</p>
+        <p className="privacy-note">{apiStatus === "demo" ? "手机体验版 · 本地模拟回复 · 数据保存在当前设备" : apiStatus === "mock" ? "模拟后端模式 · 尚未接入真实模型 · 记忆由你管理" : apiStatus === "online" ? "真实 AI 服务已连接 · 请留意所选模型服务商的数据政策" : "开发预览版 · 记忆由你管理，可随时删除或导出"}</p>
       </section>
     </main>
   );
