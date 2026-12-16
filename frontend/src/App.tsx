@@ -261,7 +261,7 @@ export default function App() {
         </div>
         <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">EARLY ACCESS · 0.6.0</div>
+        <div className="side-footer">EARLY ACCESS · 0.7.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
