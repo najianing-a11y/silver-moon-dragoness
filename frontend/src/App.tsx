@@ -186,7 +186,7 @@ export default function App() {
           <div className="mood-options">{MOODS.map((item) => <button key={item} className={mood === item ? "mood active" : "mood"} onClick={() => setMood(item)} type="button">{item}</button>)}</div>
         </div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">EARLY ACCESS · 0.3.0</div>
+        <div className="side-footer">EARLY ACCESS · 0.4.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
