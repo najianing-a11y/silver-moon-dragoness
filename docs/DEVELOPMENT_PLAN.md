@@ -137,3 +137,14 @@ Implemented in 0.6.0:
 - Docker image and deployment guide for hosting the API separately from the static GitHub Pages frontend.
 
 Still required before public real-model launch: select a provider, configure its secret key in the hosting dashboard, set usage limits, and add authentication plus server-side rate limiting. The public static preview remains demo-only until a backend URL is configured.
+
+
+## Phase 8 — Memory retrieval and provider onboarding (0.7.0)
+
+Implemented:
+- Chinese-aware local memory ranking using character bigrams, with recent-memory fallback when no query terms match.
+- Search, edit, individual deletion, and confirmed clear-all controls for the local memory list.
+- Consistent 240-character memory validation and case-insensitive duplicate prevention.
+- Provider setup notes for OpenAI-compatible free-model services.
+
+The ranking is lightweight lexical matching, not embeddings or semantic search. Memories remain on the device until a real backend request explicitly sends selected items as context.
