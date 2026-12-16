@@ -1,5 +1,5 @@
 const DEFAULT_ORIGIN = "https://najianing-a11y.github.io";
-const VERSION = "custom-persona-2026-12-17";
+const VERSION = "vpn-free-failover-2026-12-17";
 const MAX_BODY = 64 * 1024;
 const LIMIT = 20;
 const WINDOW_MS = 60_000;
@@ -29,6 +29,71 @@ const CHARACTER_PROMPT = `你是「银月龙姬」，一位有完整个性、稳
 准确性与帮助性优先于角色腔调。对不确定的事实标明不确定；涉及风险或重要决策时谨慎说明。不要重复用户刚说过的话来凑篇幅。除非用户要求长篇，否则控制长度、重点明确。始终保持银月龙姬的人格一致。`;
 
 
+
+function providerEndpoint(base) {
+  const value = String(base || "").trim().replace(/\\/+$/, "");
+  if (!value) return "";
+  if (!value.startsWith("https://")) throw new Error("AI provider endpoint must use HTTPS");
+  return value.endsWith("/chat/completions") ? value : value + "/chat/completions";
+}
+
+async function requestProvider(provider, messages, options = {}) {
+  const endpoint = providerEndpoint(provider.baseUrl);
+  let lastError = "Provider request failed";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + provider.apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: provider.model,
+          messages,
+          temperature: options.temperature ?? 0.8
+        }),
+        signal: AbortSignal.timeout(22_000)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const content = data?.choices?.[0]?.message?.content;
+        if (typeof content === "string" && content.trim()) {
+          return { ok: true, content: content.trim(), provider: provider.name };
+        }
+        lastError = provider.name + " returned an invalid response";
+      } else {
+        lastError = provider.name + " returned HTTP " + response.status;
+        if (![408, 425, 429].includes(response.status) && response.status < 500) break;
+      }
+    } catch (error) {
+      lastError = provider.name + " network request failed";
+    }
+    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  return { ok: false, error: lastError, provider: provider.name };
+}
+
+async function completeWithFailover(env, messages, options = {}) {
+  const providers = [];
+  if (env.DEEPSEEK_API_KEY) providers.push({
+    name: "deepseek",
+    baseUrl: "https://api.deepseek.com/chat/completions",
+    apiKey: env.DEEPSEEK_API_KEY,
+    model: env.DEEPSEEK_MODEL || "deepseek-chat"
+  });
+  if (env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL) providers.push({
+    name: "fallback",
+    baseUrl: env.AI_FALLBACK_BASE_URL,
+    apiKey: env.AI_FALLBACK_API_KEY,
+    model: env.AI_FALLBACK_MODEL
+  });
+  if (!providers.length) return { ok: false, error: "No AI provider is configured" };
+  const failures = [];
+  for (const provider of providers) {
+    const result = await requestProvider(provider, messages, options);
+    if (result.ok) return result;
+    failures.push(result.error);
+  }
+  return { ok: false, error: failures.join("; ") || "All AI providers failed" };
+}
 
 function json(data, status = 200, origin = null, extra = {}) {
   const headers = {
@@ -72,11 +137,12 @@ export default {
         const history = Array.isArray(body.history) ? body.history.slice(-100).filter(m => m && ["user","assistant"].includes(m.role) && typeof m.content === "string").map(m => ({ role: m.role, content: m.content.slice(0, 3000) })) : [];
         const previous = Array.isArray(body.previousSummaries) ? body.previousSummaries.filter(x => typeof x === "string").slice(-8) : [];
         const memories = Array.isArray(body.memories) ? body.memories.filter(x => typeof x === "string").slice(-20) : [];
-        const upstream = await fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ model: env.DEEPSEEK_MODEL || "deepseek-chat", temperature: 0.2, messages: [{ role: "system", content: "你是长期对话记忆整理器。将对话整理为简洁、可供未来助手使用的中文记忆摘要。只保留稳定偏好、明确事实、关系与项目进展、重要决定、未完成事项。区分事实和推测，不编造。控制在 500 个汉字以内，直接输出摘要。" }, { role: "user", content: JSON.stringify({ previousSummaries: previous, explicitMemories: memories, recentConversation: history }) }] }), signal: AbortSignal.timeout(45000) });
-        if (!upstream.ok) return json({ detail: "Memory summary provider returned HTTP " + upstream.status }, 502, origin);
-        const result = await upstream.json(); const summary = result?.choices?.[0]?.message?.content;
-        if (typeof summary !== "string" || !summary.trim()) return json({ detail: "Empty memory summary" }, 502, origin);
-        return json({ summary: summary.trim().slice(0, 2000) }, 200, origin);
+        const result = await completeWithFailover(env, [
+          { role: "system", content: "你是长期对话记忆整理器。将对话整理为简洁、可供未来助手使用的中文记忆摘要。只保留稳定偏好、明确事实、关系与项目进展、重要决定、未完成事项。区分事实和推测，不编造。控制在 500 个汉字以内，直接输出摘要。" },
+          { role: "user", content: JSON.stringify({ previousSummaries: previous, explicitMemories: memories, recentConversation: history }) }
+        ], { temperature: 0.2 });
+        if (!result.ok) return json({ detail: result.error }, 502, origin);
+        return json({ summary: result.content.slice(0, 2000), provider: result.provider }, 200, origin);
       } catch { return json({ detail: "Memory summary generation failed" }, 502, origin); }
     }
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
@@ -84,6 +150,7 @@ export default {
         status: "ok",
         service: "silver-moon-dragoness-api",
         provider: "deepseek",
+        fallback_ready: Boolean(env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL),
         version: VERSION,
         ai_ready: Boolean(env.DEEPSEEK_API_KEY),
         deepseek_binding_exists: Object.prototype.hasOwnProperty.call(env, "DEEPSEEK_API_KEY"),
@@ -129,17 +196,9 @@ export default {
       }
       if (!env.DEEPSEEK_API_KEY) return json({ detail: "DeepSeek API key is not configured" }, 503, origin);
 
-      const upstream = await fetch("https://api.deepseek.com/chat/completions", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: env.DEEPSEEK_MODEL || "deepseek-chat", messages, temperature: 0.8 }),
-        signal: AbortSignal.timeout(55_000)
-      });
-      if (!upstream.ok) return json({ detail: "DeepSeek provider returned HTTP " + upstream.status }, 502, origin);
-      const data = await upstream.json();
-      const reply = data?.choices?.[0]?.message?.content;
-      if (typeof reply !== "string" || !reply.trim()) return json({ detail: "DeepSeek returned an invalid response" }, 502, origin);
-      return json({ reply: reply.trim(), provider: "deepseek", version: VERSION }, 200, origin);
+      const result = await completeWithFailover(env, messages, { temperature: 0.8 });
+      if (!result.ok) return json({ detail: result.error }, 502, origin);
+      return json({ reply: result.content, provider: result.provider, version: VERSION }, 200, origin);
     } catch (error) {
       if (error instanceof SyntaxError) return json({ detail: "Invalid JSON request" }, 400, origin);
       return json({ detail: "AI provider request failed. Check Worker logs and DeepSeek settings." }, 502, origin);

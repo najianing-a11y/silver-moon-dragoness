@@ -59,7 +59,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<number | null>(null);
-  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "mock" | "unconfigured" | "offline" | "demo">("checking");
+  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "online-fallback" | "mock" | "unconfigured" | "offline" | "demo">("checking");
   const conversationRef = useRef<HTMLDivElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
 
@@ -89,8 +89,8 @@ export default function App() {
   useEffect(() => {
     if (!API_BASE) { setApiStatus("demo"); return; }
     fetch(`${API_BASE}/health`).then((r) => { if (!r.ok) throw new Error("offline"); return r.json(); })
-      .then((data: { ai_ready?: boolean; provider?: string }) => {
-        setApiStatus(data.ai_ready ? "online" : data.provider === "mock" ? "mock" : "unconfigured");
+       .then((data: { ai_ready?: boolean; fallback_ready?: boolean; provider?: string }) => {
+        setApiStatus(data.ai_ready ? (data.fallback_ready ? "online-fallback" : "online") : data.provider === "mock" ? "mock" : "unconfigured");
       }).catch(() => setApiStatus("offline"));
   }, []);
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
@@ -329,7 +329,7 @@ export default function App() {
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
             <button className={`clear-button adult-toggle ${adultMode ? "enabled" : ""}`} type="button" onClick={toggleAdultMode} aria-pressed={adultMode}>18+ {adultMode ? "已开启" : "成人模式"}</button>
-            <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "真实 AI 已连接" : apiStatus === "mock" ? "模拟后端已连接" : apiStatus === "unconfigured" ? "后端已连接 · AI 未配置" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
+            <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "AI 主线路已连接" : apiStatus === "online-fallback" ? "AI 主线路 + 备用线路已配置" : apiStatus === "mock" ? "模拟后端已连接" : apiStatus === "unconfigured" ? "后端已连接 · AI 未配置" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
             <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空聊天</button>
