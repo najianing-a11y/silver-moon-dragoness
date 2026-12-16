@@ -20,6 +20,10 @@ const PROFILE = {
   note: "角色设定是虚构创作资料；当前网页的对话能力仍取决于是否接入真实模型。"
 };
 
+function localDateKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
 function readList<T>(key: string, fallback: T[]): T[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) || "null");
@@ -106,7 +110,7 @@ export default function App() {
     setMemoryDraft("");
   }
   function dailyCheckin() {
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = localDateKey();
     if (checkinDate === today) return;
     setCheckinDate(today);
     setBond((value) => Math.min(100, value + 2));
@@ -174,7 +178,7 @@ export default function App() {
           <div className="bond-heading"><span className="eyebrow">SHARED JOURNEY</span><strong>{bond}/100</strong></div>
           <div className="bond-track"><span style={{ width: `${bond}%` }} /></div>
           <p>{bond < 20 ? "初识 · 故事刚刚开始" : bond < 50 ? "熟悉 · 积累共同话题" : bond < 80 ? "默契 · 留下更多回忆" : "知心 · 一起探索新故事"}</p>
-          <button className="checkin-button" type="button" onClick={dailyCheckin} disabled={checkinDate === new Date().toLocaleDateString("en-CA")}>{checkinDate === new Date().toLocaleDateString("en-CA") ? "今日已打卡" : "今日打个招呼 · +2"}</button>
+          <button className="checkin-button" type="button" onClick={dailyCheckin} disabled={checkinDate === localDateKey()}>{checkinDate === localDateKey() ? "今日已打卡" : "今日打个招呼 · +2"}</button>
           <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
         </div>
         <div className="mood-card">
