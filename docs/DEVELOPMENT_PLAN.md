@@ -43,7 +43,7 @@ The project will be delivered in small, testable milestones. Each milestone shou
 - Mock adapter remains available for tests.
 - Provider setup clearly explains that free tiers and limits can change.
 
-## Phase 3 — Character and memory
+## Phase 3 — Character and memory (partially implemented in 0.3.0)\n\nImplemented: local chat persistence, explicit user-managed memories, mood selector, JSON export, and bounded memory context in the backend request. Remaining: server-side persistence with authentication, memory search, import/restore, and streaming.
 
 **Scope**
 - Versioned character profile and prompt builder.
