@@ -81,15 +81,23 @@ export default function App() {
         await new Promise((resolve) => window.setTimeout(resolve, 400));
         reply = demoReply(text, mood);
       } else {
-        const response = await fetch(`${API_BASE}/api/chat`, {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 60000);
+        let response: Response;
+        try {
+          response = await fetch(`${API_BASE}/api/chat`, {
           method: "POST", headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             message: text,
             history: next.slice(-20).map(({ role, content }) => ({ role, content })),
             memories: memories.slice(-12),
             mood
           })
-        });
+          });
+        } finally {
+          window.clearTimeout(timeoutId);
+        }
         if (!response.ok) throw new Error(`服务器返回 ${response.status}`);
         const data: { reply: string } = await response.json(); reply = data.reply;
       }
@@ -110,6 +118,27 @@ export default function App() {
     if (checkinDate === today) return;
     setCheckinDate(today);
     setBond((value) => Math.min(100, value + 2));
+  }
+  function editMemory(index: number) {
+    const current = memories[index];
+    if (typeof current !== "string") return;
+    const edited = window.prompt("修改这条记忆（最多 240 字）：", current);
+    if (edited === null) return;
+    const clean = edited.trim();
+    if (!clean) {
+      window.alert("记忆不能为空；如果不再需要，请使用删除按钮。");
+      return;
+    }
+    if (clean.length > 240) {
+      window.alert("每条记忆最多 240 个字符。");
+      return;
+    }
+    setMemories((items) => items.map((item, itemIndex) => itemIndex === index ? clean : item));
+  }
+  function resetBond() {
+    if (!window.confirm("要把互动成长值和打卡日期重置吗？聊天记录和记忆不会受到影响。")) return;
+    setBond(0);
+    setCheckinDate("");
   }
   function clearConversation() {
     if (busy || !window.confirm("要清空这台设备上保存的聊天记录吗？")) return;
@@ -175,6 +204,7 @@ export default function App() {
           <div className="bond-track"><span style={{ width: `${bond}%` }} /></div>
           <p>{bond < 20 ? "初识 · 故事刚刚开始" : bond < 50 ? "熟悉 · 积累共同话题" : bond < 80 ? "默契 · 留下更多回忆" : "知心 · 一起探索新故事"}</p>
           <button className="checkin-button" type="button" onClick={dailyCheckin} disabled={checkinDate === localDateKey()}>{checkinDate === localDateKey() ? "今日已打卡" : "今日打个招呼 · +2"}</button>
+          <button className="bond-reset" type="button" onClick={resetBond}>重置成长值</button>
           <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
         </div>
         <div className="mood-card">
@@ -218,7 +248,7 @@ export default function App() {
             <input value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} placeholder="写下一件希望银月龙姬记住的事……" maxLength={240} />
             <button type="submit" disabled={!memoryDraft.trim() || memories.length >= 30}>保存记忆</button>
           </form>
-          {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}</div>}
+          {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => editMemory(index)} aria-label="编辑这条记忆">编辑</button><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}</div>}
         </section>
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
