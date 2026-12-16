@@ -189,6 +189,7 @@ export default function App() {
           <div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div>
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
+            <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
             <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
