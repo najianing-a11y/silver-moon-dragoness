@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 app = FastAPI(
     title="Silver Moon Dragoness API",
-    version="0.6.0",
+    version="0.7.0",
     description="Backend API for the Silver Moon Dragoness AI companion.",
 )
 
