@@ -53,6 +53,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "mock" | "unconfigured" | "offline" | "demo">("checking");
   const conversationRef = useRef<HTMLDivElement>(null);
+  const activeRequestRef = useRef<AbortController | null>(null);
 
   useEffect(() => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-100))); } catch {} }, [messages]);
   useEffect(() => { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memories.slice(-30))); } catch {} }, [memories]);
@@ -69,6 +70,23 @@ export default function App() {
   }, []);
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
+  function selectRelevantMemories(query: string, items: string[], limit = 12) {
+    const terms = query.toLowerCase().match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+    if (!terms.length) return items.slice(-limit);
+    const uniqueTerms = [...new Set(terms)];
+    return items.map((content, index) => {
+      const normalized = content.toLowerCase();
+      const score = uniqueTerms.reduce((total, term) => total + (normalized.includes(term) ? 1 + Math.min(term.length, 6) / 10 : 0), 0);
+      return { content, index, score };
+    }).filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score || b.index - a.index)
+      .slice(0, limit).map((item) => item.content);
+  }
+
+  function cancelReply() {
+    activeRequestRef.current?.abort();
+  }
+
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     const text = input.trim();
@@ -77,11 +95,18 @@ export default function App() {
     setMessages(next); setInput(""); setBusy(true);
     try {
       let reply: string;
+      const controller = new AbortController();
+      activeRequestRef.current = controller;
       if (!API_BASE) {
-        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        await new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(resolve, 400);
+          controller.signal.addEventListener("abort", () => {
+            window.clearTimeout(timer);
+            reject(new DOMException("Request cancelled", "AbortError"));
+          }, { once: true });
+        });
         reply = demoReply(text, mood);
       } else {
-        const controller = new AbortController();
         const timeoutId = window.setTimeout(() => controller.abort(), 60000);
         let response: Response;
         try {
@@ -91,7 +116,7 @@ export default function App() {
           body: JSON.stringify({
             message: text,
             history: next.slice(-20).map(({ role, content }) => ({ role, content })),
-            memories: memories.slice(-12),
+            memories: selectRelevantMemories(text, memories),
             mood
           })
           });
@@ -103,9 +128,13 @@ export default function App() {
       }
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: reply }]);
       setBond((value) => Math.min(100, value + 1));
-    } catch {
-      setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "唔……我暂时连不上后端。请确认服务已经启动，再试一次，好吗？" }]);
-    } finally { setBusy(false); }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "好啦，已经停下这次回复。你可以重新组织一下问题再发给我～" }]);
+      } else {
+        setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "唔……我暂时连不上后端。请确认服务已经启动，再试一次，好吗？" }]);
+      }
+    } finally { activeRequestRef.current = null; setBusy(false); }
   }
   function addMemory(value: string) {
     const clean = value.trim();
@@ -261,6 +290,7 @@ export default function App() {
         <form className="composer" onSubmit={sendMessage}>
           <label htmlFor="chat-input" className="sr-only">输入消息</label>
           <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" disabled={busy} />
+          {busy && <button className="cancel-button" type="button" onClick={cancelReply}>停止回复</button>}
           <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息">发送 <span>↗</span></button>
         </form>
         <p className="privacy-note">{apiStatus === "demo" ? "手机体验版 · 本地模拟回复 · 数据保存在当前设备" : apiStatus === "mock" ? "模拟后端模式 · 尚未接入真实模型 · 记忆由你管理" : apiStatus === "unconfigured" ? "后端在线，但模型服务尚未完成配置 · 请勿将此状态误认为真实 AI" : apiStatus === "online" ? "真实 AI 服务已连接 · 请留意所选模型服务商的数据政策" : "开发预览版 · 记忆由你管理，可随时删除或导出"}</p>
