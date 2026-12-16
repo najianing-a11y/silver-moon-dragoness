@@ -44,3 +44,25 @@ html,body,#root{filter:none!important;backdrop-filter:none!important;-webkit-bac
 .clear-button:hover{background:#ffffff14;color:#fff}
 .clear-button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:760px){.topbar{align-items:flex-start}.topbar-actions{align-items:flex-end;flex-direction:column;gap:8px}.clear-button{padding:6px 9px}.connection{font-size:10px}}
+
+/* Mood and memory controls */
+.mood-card{margin:18px 0;padding:15px;border:1px solid #ffffff12;border-radius:16px;background:#ffffff08}
+.mood-options{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.mood{border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;color:#c9bfd8;padding:6px 9px;font-size:10px;cursor:pointer}
+.mood.active{background:#bca5df;color:#261d36;border-color:#bca5df}
+.memory-panel{margin:12px 7% 0;padding:12px 14px;border:1px solid #ffffff14;border-radius:14px;background:#ffffff06}
+.memory-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.memory-heading>div{display:flex;flex-direction:column;gap:4px}
+.memory-heading strong{font-size:12px;color:#e8def5}
+.memory-hint{font-size:10px;color:#827990}
+.memory-form{display:flex;gap:8px;margin-top:9px}
+.memory-form input{flex:1;min-width:0;background:#211d2d;border:1px solid #ffffff16;border-radius:9px;padding:9px 10px;color:#fff;font-size:11px;outline:none}
+.memory-form button{border:0;border-radius:9px;background:#bca5df;color:#261d36;padding:0 12px;font-size:11px;cursor:pointer}
+.memory-form button:disabled{opacity:.4;cursor:not-allowed}
+.memory-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;max-height:70px;overflow:auto}
+.memory-item{display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid #ffffff14;border-radius:8px;padding:4px 7px;color:#cfc4df;font-size:10px}
+.memory-item span{overflow-wrap:anywhere}
+.memory-item button{border:0;background:transparent;color:#d9a9b8;font-size:15px;cursor:pointer}
+.remember-button{align-self:flex-start;border:0;background:transparent;color:#aa98c9;font-size:10px;padding:2px 5px;cursor:pointer}
+.remember-button:disabled{opacity:.35;cursor:default}
+@media(max-width:760px){.mood-card{display:none}.memory-panel{margin:10px 12px 0}.memory-heading{align-items:flex-start}.memory-hint{font-size:9px}.memory-form button{padding:0 9px}.memory-list{max-height:56px}.topbar-actions{flex-wrap:wrap;justify-content:flex-end}}
