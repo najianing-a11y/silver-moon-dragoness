@@ -220,3 +220,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #d9c7ff;outline-offse
 
 /* Adaptive companion: autonomous mood and voice */
 .mood-card p{color:#bdb0ce;font-size:12px;line-height:1.7;margin:8px 0 0}
+
+/* Compact memory indicator and editable persona */
+.memory-mini{margin:10px 0 0;padding:9px 11px;border:1px solid #ffffff12;border-radius:12px;background:rgba(255,255,255,.035);display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;color:#bdb0ce;font-size:10px}
+.memory-mini strong{font-size:11px;color:#eadcf8;font-weight:600}.memory-mini small{grid-column:1/-1;color:#8f83a3;font-size:9px}
+.character-editor{display:grid;gap:12px;margin-top:16px}.editor-hint{margin:0;color:#a99db8;font-size:12px;line-height:1.6}.character-field{display:grid;gap:6px;color:#e6d9f0;font-size:12px}.character-field textarea{width:100%;resize:vertical;min-height:42px;border:1px solid #ffffff20;border-radius:10px;background:#171326;color:#f5efff;padding:10px;font:inherit;line-height:1.6;outline:none}.character-field textarea:focus{border-color:#b79bda;box-shadow:0 0 0 2px #b79bda22}.character-reset{justify-self:start;border:1px solid #ffffff22;border-radius:999px;background:#ffffff08;color:#d8c9e8;padding:8px 12px;font-size:11px}
+@media(max-width:760px){.memory-mini{display:none}.profile-modal{max-height:88dvh;overflow:auto}.character-editor{gap:10px}.character-field textarea{font-size:13px}}

@@ -7,6 +7,9 @@ const CHAT_KEY = "silver-moon-dragoness-chat-v1";
 const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const SUMMARY_KEY = "silver-moon-dragoness-auto-summaries-v1";
 const SUMMARY_COUNT_KEY = "silver-moon-dragoness-summary-count-v1";
+const CHARACTER_KEY = "silver-moon-dragoness-custom-character-v1";
+const DEFAULT_CHARACTER = {"name":"银月龙姬","appearance":"银白长发、紫罗兰眼睛、白色龙角、紫白龙翼与龙尾。","personality":"温柔但不软弱，成熟、聪慧、坦率、有主见；开心时灵动，熟悉时俏皮，亲密时深情而大胆。","voice":"自然鲜活的简体中文。根据聊天气氛自主调整温柔、活泼、认真、俏皮或暧昧的语气。","relationship":"把用户视为重要的成年伙伴；亲密互动尊重双方自主与明确同意。","world":"来自星海边缘的月光庭院，喜欢月光、星空、故事、游戏与探索。","custom":"保持角色一致，有自己的判断和偏好。不要无故跳出角色；需要准确解释事实或处理现实任务时，优先保证真实和有帮助。"} as const;
+type CharacterSettings = { name:string; appearance:string; personality:string; voice:string; relationship:string; world:string; custom:string };
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
 const RELATION_KEY = "silver-moon-dragoness-bond-v1";
 const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
@@ -39,6 +42,7 @@ export default function App() {
   const [memories, setMemories] = useState<string[]>(() => readList(MEMORY_KEY, []));
   const [autoSummaries, setAutoSummaries] = useState<string[]>(() => readList(SUMMARY_KEY, []));
   const [summaryCount, setSummaryCount] = useState(() => Math.max(0, Number(localStorage.getItem(SUMMARY_COUNT_KEY) || "0") || 0));
+  const [characterSettings, setCharacterSettings] = useState<CharacterSettings>(() => { try { return { ...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem(CHARACTER_KEY) || "{}") }; } catch { return { ...DEFAULT_CHARACTER }; } });
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memorySearch, setMemorySearch] = useState("");
   const [bond, setBond] = useState(() => {
@@ -60,6 +64,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memories.slice(-30))); } catch {} }, [memories]);
   useEffect(() => { try { localStorage.setItem(SUMMARY_KEY, JSON.stringify(autoSummaries.slice(-30))); } catch {} }, [autoSummaries]);
   useEffect(() => { try { localStorage.setItem(SUMMARY_COUNT_KEY, String(summaryCount)); } catch {} }, [summaryCount]);
+  useEffect(() => { try { localStorage.setItem(CHARACTER_KEY, JSON.stringify(characterSettings)); } catch {} }, [characterSettings]);
   useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
   useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
   useEffect(() => { try { localStorage.setItem(ADULT_MODE_KEY, String(adultMode)); } catch {} }, [adultMode]);
@@ -143,7 +148,8 @@ export default function App() {
               memories: selectRelevantMemories(text, [...memories, ...autoSummaries]),
               mood: "请根据对话自行判断角色当下情绪",
               tone: "请根据上下文自主调整表达语气",
-              adultMode
+              adultMode,
+              characterSettings
             })
           });
           if (!response.ok) {
@@ -223,7 +229,7 @@ export default function App() {
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ schemaVersion: 5, exportedAt: new Date().toISOString(), messages, memories, autoSummaries, summaryCount, bond, checkinDate, adultMode }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 6, exportedAt: new Date().toISOString(), messages, memories, autoSummaries, summaryCount, bond, checkinDate, adultMode, characterSettings }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -239,7 +245,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; autoSummaries?: unknown; summaryCount?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; autoSummaries?: unknown; summaryCount?: unknown; characterSettings?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -252,10 +258,11 @@ export default function App() {
         if (typeof item !== "string" || item.length > 240 || !item.trim()) throw new Error("invalid");
         return item.trim();
       });
-      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情、对话风格和互动成长值。确定继续吗？")) return;
+      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、角色设定和互动成长值。确定继续吗？")) return;
       setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
       setMemories(restoredMemories);
       setAutoSummaries(Array.isArray(data.autoSummaries) ? data.autoSummaries.filter((item): item is string => typeof item === "string").slice(-30) : []);
+      if (data.characterSettings && typeof data.characterSettings === "object") setCharacterSettings({ ...DEFAULT_CHARACTER, ...data.characterSettings as Partial<CharacterSettings> });
       setSummaryCount(typeof data.summaryCount === "number" ? Math.max(0, Math.min(29, data.summaryCount)) : 0);
       setAdultMode(data.adultMode === true);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
@@ -274,8 +281,8 @@ export default function App() {
         <div className="brand-mark">☾</div>
         <div className="brand-copy"><span>MOONLIGHT COMPANION</span><strong>银月龙姬</strong></div>
         <div className="character-card">
-          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬 Q 版形象" />
-          <h2>银月龙姬</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
+          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬头像" />
+          <h2>{characterSettings.name || "银月龙姬"}</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
           <button className="profile-open" type="button" onClick={() => setShowProfile(true)}>查看角色档案</button>
         </div>
         <div className="bond-card">
@@ -287,6 +294,7 @@ export default function App() {
           <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
         </div>
         <div className="mood-card"><span className="eyebrow">自主情绪与语气</span><p>她会根据你们的聊天内容和当下气氛，自然调整情绪与表达方式。</p></div>
+        <div className="memory-mini" title={autoSummaries.slice(-1)[0] || "自动记忆摘要"}><span>记忆摘要</span><strong>{autoSummaries.length} 份</strong><small>下次整理 · {30-summaryCount} 轮后</small></div>
                 <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
         <div className="side-footer">MOONLIGHT EDITION · 0.9.0</div>
       </aside>
@@ -312,7 +320,7 @@ export default function App() {
             <article className={`message-row ${message.role}`} key={message.id}>
               {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" />}
               <div className="message-content">
-                <span className="sender">{message.role === "assistant" ? "银月龙姬" : "你"}</span>
+                <span className="sender">{message.role === "assistant" ? (characterSettings.name || "银月龙姬") : "你"}</span>
                 <div className="bubble">{message.content}</div>
                 {message.role === "assistant" && message.id !== WELCOME.id && <button className="copy-reply" type="button" onClick={() => copyReply(message)} aria-label="复制银月龙姬的回复">{copiedMessageId === message.id ? "已复制" : "复制回复"}</button>}
                 {message.role === "user" && <button className="remember-button" type="button" onClick={() => addMemory(message.content)} disabled={memories.includes(message.content)}>＋ 记住这句话</button>}
@@ -321,12 +329,12 @@ export default function App() {
           ))}
           {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
         </div>
-        <section className="memory-panel"><div className="memory-heading"><div><span className="eyebrow">PERSONAL MEMORY</span><strong>自动记忆 · {autoSummaries.length} 份摘要</strong></div><span className="memory-hint">每 30 轮自动整理 · 本设备保存</span></div><p className="memory-hint">距离下一次自动整理还有 {30 - summaryCount} 轮。</p>{autoSummaries.length > 0 && <div className="memory-list">{autoSummaries.slice(-3).map((summary, index) => <div className="memory-item" key={index}><span>{summary}</span></div>)}</div>}</section>
+        
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
-          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银白长发、紫色眼眸与白色龙角的银月龙姬" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
-          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,说话方式:PROFILE.voice,相处原则:PROFILE.bond,成人模式:PROFILE.adultMode,兴趣:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬头像" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
+          <div className="character-editor"><p className="editor-hint">在这里自由定义角色的外观、性格、说话方式和世界观。保存后会用于后续 AI 对话。</p>{([["name","角色名称"],["appearance","外观设定"],["personality","性格与个性"],["voice","说话方式"],["relationship","与你的关系"],["world","背景与世界观"],["custom","补充指令"]] as const).map(([key,label]) => <label className="character-field" key={key}><span>{label}</span><textarea rows={key==="name"?1:3} maxLength={key==="custom"?1500:1000} value={characterSettings[key]} onChange={(event) => setCharacterSettings((current) => ({...current,[key]:event.target.value}))} /></label>)}<button className="character-reset" type="button" onClick={() => { if(window.confirm("恢复银月龙姬默认角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>
       </div>}
