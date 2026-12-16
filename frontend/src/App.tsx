@@ -177,7 +177,6 @@ export default function App() {
           <button className="checkin-button" type="button" onClick={dailyCheckin} disabled={checkinDate === new Date().toLocaleDateString("en-CA")}>{checkinDate === new Date().toLocaleDateString("en-CA") ? "今日已打卡" : "今日打个招呼 · +2"}</button>
           <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
         </div>
-        </div>
         <div className="mood-card">
           <span className="eyebrow">当前心情 · 可随时调整</span>
           <div className="mood-options">{MOODS.map((item) => <button key={item} className={mood === item ? "mood active" : "mood"} onClick={() => setMood(item)} type="button">{item}</button>)}</div>
