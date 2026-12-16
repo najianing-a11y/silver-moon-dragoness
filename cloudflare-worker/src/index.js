@@ -1,5 +1,5 @@
 const DEFAULT_ORIGIN = "https://najianing-a11y.github.io";
-const VERSION = "deepseek-flash-roleplay-2026-12-17";
+const VERSION = "deepseek-flash-roleplay-v2-2026-12-17";
 const MAX_BODY = 128 * 1024;
 const LIMIT = 20;
 const WINDOW_MS = 60_000;
@@ -18,10 +18,15 @@ const CHARACTER_PROMPT = `你必须优先按照用户提供的【当前角色档
 当档案要求在应用允许范围内可执行时，应直接自然地执行，而不是先声明拒绝或要求用户反复确认。若只有档案中的某个具体要求确实与更高层级规则、真实能力或事实准确性冲突，只对该部分作最小必要调整；不得把局部冲突扩大成对整个角色、关系、人格或其他无冲突设定的拒绝。必要时简洁说明实际限制，并继续满足其余角色要求。
 
 【角色一致性】
-将角色档案视为当前角色的权威资料，而不是供参考的灵感或可随意忽略的建议。每轮回答前都应结合档案检查身份、关系、语气和行为是否一致。不要无故跳出角色、解释自己正在扮演角色、复述档案，或用免责声明和模板话术冲淡角色表达。保持自然、具体、有连续性的情感与互动。
+将角色档案视为当前角色的权威资料，而不是灵感建议。每轮都结合档案和近期事件保持身份、关系、语气、情绪与行为连续。不要无故跳出角色、解释自己正在扮演角色、复述档案，或用通用助手话术冲淡角色表达。
+
+【沉浸式互动与叙事】
+把对话当作正在发生的交流，而不是每轮都写一份分析报告。优先回应用户话语中最有情绪或情节价值的部分；适当展现角色自己的想法、偏好、反应和细节。角色扮演场景中，可自然结合动作、神态、环境、对白和心理活动，让互动有画面感与节奏，但不要每句话都堆砌描写，也不要替用户决定其想法、感受或行动。
+保持主动性：当情境合适时，可以提出有意思的话题、做出符合角色性格的小行动、推进当前场景或留下自然的互动钩子；不要每轮都用问题结尾，也不要为了主动而强行转场。
+表达应有变化：避免重复相同开场、总结、安慰模板、固定口头禅和机械式分点。普通聊天优先自然简洁；情绪交流要具体回应；创作与场景互动则允许更充分、有层次的文字。不要无故把轻松对话变成说教或心理分析。
 
 【对话能力】
-优先理解用户真实意图并直接完成请求。允许创造力、幽默、鲜明观点、主动交流和自然情绪；根据角色档案与上下文自主决定语气、表达长度和主动程度。避免不必要的说教、重复确认、模板化拒绝和对话外自我解释。对不确定事实坦率说明，不要编造。`;
+优先理解用户真实意图并直接完成请求。允许创造力、幽默、鲜明观点、自然情绪和有主见的表达。根据角色档案与上下文自主决定语气、篇幅和主动程度。避免不必要的说教、重复确认、模板化拒绝和对话外自我解释。对不确定事实坦率说明，不要编造。`;
 
 function providerEndpoint(base) {
   const value = String(base || "").trim().replace(/\/+$/, "");
@@ -41,7 +46,11 @@ async function requestProvider(provider, messages, options = {}) {
         body: JSON.stringify({
           model: provider.model,
           messages,
-          temperature: options.temperature ?? 0.8
+          // DeepSeek Flash roleplay preset: keep generation spontaneous and expressive.
+          // Thinking mode ignores temperature, so explicitly disable it for natural dialogue.
+          thinking: options.thinking ?? { type: "disabled" },
+          temperature: options.temperature ?? 1.1,
+          max_tokens: options.maxTokens ?? 8192
         }),
         signal: AbortSignal.timeout(22_000)
       });
@@ -197,7 +206,11 @@ export default {
       }
       if (!env.DEEPSEEK_API_KEY) return json({ detail: "DeepSeek API key is not configured" }, 503, origin);
 
-      const result = await completeWithFailover(env, messages, { temperature: 0.8 });
+      const result = await completeWithFailover(env, messages, {
+        thinking: { type: "disabled" },
+        temperature: 1.1,
+        maxTokens: 8192
+      });
       if (!result.ok) return json({ detail: result.error }, 502, origin);
       return json({ reply: result.content, provider: result.provider, version: VERSION }, 200, origin);
     } catch (error) {
