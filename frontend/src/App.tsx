@@ -211,7 +211,7 @@ export default function App() {
       });
       const restoredMood = MOODS.includes(data.mood as Mood) ? data.mood as Mood : "平静";
       const restoredTone = TONES.includes(data.tone as Tone) ? data.tone as Tone : "自然";
-      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情和互动成长值。确定继续吗？")) return;
+      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情、对话风格和互动成长值。确定继续吗？")) return;
       setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
       setMemories(restoredMemories);
       setMood(restoredMood);
