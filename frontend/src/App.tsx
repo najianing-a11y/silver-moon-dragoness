@@ -24,7 +24,7 @@ function readList<T>(key: string, fallback: T[]): T[] {
     return Array.isArray(value) ? value.slice(-100) as T[] : fallback;
   } catch { return fallback; }
 }
-function demoReply(message: string, mood: Mood) {
+function demoReply(message: string, mood: string) {
   const text = message.trim();
   if (/(你好|嗨|早上好|晚上好|在吗)/.test(text)) return "在呢在呢～我一直在月光庭院里等你呀。今天过得怎么样？";
   if (/(难过|伤心|累|烦|压力大)/.test(text)) return "先到姐姐这里歇一会儿吧。今天不开心的事，可以慢慢讲给我听；不想说也没关系，我陪你安静待一会儿。";
