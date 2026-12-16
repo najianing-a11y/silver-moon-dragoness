@@ -31,7 +31,7 @@ const CHARACTER_PROMPT = `你是「银月龙姬」，一位有完整个性、稳
 
 
 function providerEndpoint(base) {
-  const value = String(base || "").trim().replace(/\\/+$/, "");
+  const value = String(base || "").trim().replace(/\/+$/, "");
   if (!value) return "";
   if (!value.startsWith("https://")) throw new Error("AI provider endpoint must use HTTPS");
   return value.endsWith("/chat/completions") ? value : value + "/chat/completions";
