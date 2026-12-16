@@ -129,3 +129,8 @@ The JSON backup includes chat, memories, mood, progress score, and the latest ch
 The status indicator distinguishes the local simulated preview, a connected mock backend, a configured OpenAI-compatible model backend, and an unavailable backend. A healthy /health response alone does not mean a real model is configured: the API reports ai_ready separately. The browser also applies a 60-second timeout to chat requests.
 
 Character details are maintained in frontend/src/data/character.ts so the profile can be reused consistently by future UI and prompt-building work.
+
+
+## Version 0.5.0
+
+This iteration extracts the character profile into a shared data module, adds editable local memories and a reset control for interaction progress, applies a browser-side chat timeout, and makes connection labels distinguish a real configured model from a mock or unconfigured backend.
