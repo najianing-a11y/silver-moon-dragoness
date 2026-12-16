@@ -1,5 +1,5 @@
 const DEFAULT_ORIGIN = "https://najianing-a11y.github.io";
-const VERSION = "vpn-free-failover-2026-12-17";
+const VERSION = "deepseek-flash-roleplay-2026-12-17";
 const MAX_BODY = 128 * 1024;
 const LIMIT = 20;
 const WINDOW_MS = 60_000;
@@ -70,7 +70,9 @@ async function completeWithFailover(env, messages, options = {}) {
     name: "deepseek",
     baseUrl: "https://api.deepseek.com/chat/completions",
     apiKey: env.DEEPSEEK_API_KEY,
-    model: env.DEEPSEEK_MODEL || "deepseek-chat"
+    // Official alias for the latest DeepSeek V4.1 Flash-1214 model.
+    // Keep this explicit so an old DEEPSEEK_MODEL secret cannot silently pin a retired model.
+    model: "deepseek-flash"
   });
   if (env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL) providers.push({
     name: "fallback",
