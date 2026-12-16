@@ -131,7 +131,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/api/memory-summary") {
       if (!origin) return json({ detail: "Origin not allowed" }, 403);
-      if (!env.DEEPSEEK_API_KEY) return json({ detail: "DeepSeek API key is not configured" }, 503, origin);
+      if (!env.DEEPSEEK_API_KEY && !(env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL)) return json({ detail: "No AI provider is configured" }, 503, origin);
       try {
         const body = await request.json();
         const history = Array.isArray(body.history) ? body.history.slice(-100).filter(m => m && ["user","assistant"].includes(m.role) && typeof m.content === "string").map(m => ({ role: m.role, content: m.content.slice(0, 3000) })) : [];
@@ -152,7 +152,9 @@ export default {
         provider: "deepseek",
         fallback_ready: Boolean(env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL),
         version: VERSION,
-        ai_ready: Boolean(env.DEEPSEEK_API_KEY),
+        ai_ready: Boolean(env.DEEPSEEK_API_KEY || (env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL)),
+        primary_ready: Boolean(env.DEEPSEEK_API_KEY),
+        fallback_ready: Boolean(env.AI_FALLBACK_API_KEY && env.AI_FALLBACK_BASE_URL && env.AI_FALLBACK_MODEL),
         deepseek_binding_exists: Object.prototype.hasOwnProperty.call(env, "DEEPSEEK_API_KEY"),
         deepseek_binding_type: typeof env.DEEPSEEK_API_KEY,
         routes: ["/health", "/api/chat", "/api/memory-summary"]
