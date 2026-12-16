@@ -1,0 +1,8 @@
+name = "silver-moon-dragoness-api"
+main = "src/index.js"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[vars]
+CORS_ORIGINS = "https://najianing-a11y.github.io"
+DEEPSEEK_MODEL = "deepseek-chat"
