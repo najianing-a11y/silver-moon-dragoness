@@ -88,10 +88,18 @@ export default function App() {
 
   useEffect(() => {
     if (!API_BASE) { setApiStatus("demo"); return; }
-    fetch(`${API_BASE}/health`).then((r) => { if (!r.ok) throw new Error("offline"); return r.json(); })
-       .then((data: { ai_ready?: boolean; fallback_ready?: boolean; provider?: string }) => {
+    const controller = new AbortController();
+    let active = true;
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    fetch(`${API_BASE}/health`, { signal: controller.signal, cache: "no-store" })
+      .then((response) => { if (!response.ok) throw new Error(`Health check HTTP ${response.status}`); return response.json(); })
+      .then((data: { ai_ready?: boolean; fallback_ready?: boolean; provider?: string }) => {
+        if (!active) return;
         setApiStatus(data.ai_ready ? (data.fallback_ready ? "online-fallback" : "online") : data.provider === "mock" ? "mock" : "unconfigured");
-      }).catch(() => setApiStatus("offline"));
+      })
+      .catch(() => { if (active) setApiStatus("offline"); })
+      .finally(() => window.clearTimeout(timeoutId));
+    return () => { active = false; window.clearTimeout(timeoutId); controller.abort(); };
   }, []);
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
