@@ -2,7 +2,7 @@
 
 An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragoness)** — a silver dragoness character with a consistent personality and an extensible conversation system.
 
-> **Current status: 0.3.0. The app includes user-managed local memories, mood controls, and JSON backup/export.** The app now includes a server-side OpenAI-compatible model adapter. It remains in Mock mode until an operator configures provider credentials on the backend.
+> **Current status: 0.6.0. The app includes local memories, mood and conversation-style controls, backup/restore, chat search, and cancellable requests.** The app now includes a server-side OpenAI-compatible model adapter. It remains in Mock mode until an operator configures provider credentials on the backend.
 
 ## Current features
 
@@ -11,7 +11,7 @@ An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragon
 - Local Mock provider — no API key or paid service required.
 - Optional OpenAI-compatible chat-completions provider, configured server-side.
 - Consistent Silver Moon Dragoness system persona.
-- Conversation history and explicitly saved memories can be sent to the model as context.\n- User-managed memories (add, save from a message, remove; up to 30 locally).\n- Character mood selector and JSON backup/export.
+- Conversation history and explicitly saved memories can be sent to the model as context.\n- User-managed memories (add, save from a message, remove; up to 30 locally).\n- Character mood and conversation-style selectors; style preference is sent to a configured model backend.\n- JSON backup/restore, local chat search, cancellable requests, and relationship progress.
 - Backend API tests and GitHub Actions CI workflow.
 
 ## Memory and backup\n\nThe browser preview stores chat history, selected mood, and memories locally on the current device. You can add memories manually, save a message as a memory, remove memories, clear the chat, and export a JSON backup. Local browser storage is not encrypted or synced. If a real backend is configured, the explicitly saved memories and recent chat context are sent to that backend and selected model provider. See [docs/MEMORY_AND_PRIVACY.md](docs/MEMORY_AND_PRIVACY.md).\n\n## Configure a real model (optional)
@@ -95,7 +95,7 @@ docs/                  Architecture, character, and roadmap
 5. **Voice:** optional speech-to-text and text-to-speech.
 6. **Release:** security review, backup, and documentation.
 
-See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/DEPLOY_BACKEND.md](docs/DEPLOY_BACKEND.md).
 
 ## Security and privacy
 
@@ -131,6 +131,6 @@ The status indicator distinguishes the local simulated preview, a connected mock
 Character details are maintained in frontend/src/data/character.ts so the profile can be reused consistently by future UI and prompt-building work.
 
 
-## Version 0.5.0
+## Version 0.6.0
 
-This iteration extracts the character profile into a shared data module, adds editable local memories and a reset control for interaction progress, applies a browser-side chat timeout, and makes connection labels distinguish a real configured model from a mock or unconfigured backend.
+This iteration adds a user-selectable conversation tone, sends tone guidance to the model backend, includes tone in backup/restore, and adds Docker deployment files plus configurable CORS origins.
