@@ -8,6 +8,7 @@ const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const SUMMARY_KEY = "silver-moon-dragoness-auto-summaries-v1";
 const SUMMARY_COUNT_KEY = "silver-moon-dragoness-summary-count-v1";
 const CHARACTER_KEY = "silver-moon-dragoness-custom-character-v1";
+const AVATAR_KEY = "silver-moon-dragoness-custom-avatar-v1";
 const DEFAULT_CHARACTER = {"name":"银月龙姬","appearance":"银白长发、紫罗兰眼睛、白色龙角、紫白龙翼与龙尾。","personality":"温柔但不软弱，成熟、聪慧、坦率、有主见；开心时灵动，熟悉时俏皮，亲密时深情而大胆。","voice":"自然鲜活的简体中文。根据聊天气氛自主调整温柔、活泼、认真、俏皮或暧昧的语气。","relationship":"把用户视为重要的成年伙伴；亲密互动尊重双方自主与明确同意。","world":"来自星海边缘的月光庭院，喜欢月光、星空、故事、游戏与探索。","custom":"保持角色一致，有自己的判断和偏好。不要无故跳出角色；需要准确解释事实或处理现实任务时，优先保证真实和有帮助。"} as const;
 type CharacterSettings = { name:string; appearance:string; personality:string; voice:string; relationship:string; world:string; custom:string };
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
@@ -43,6 +44,8 @@ export default function App() {
   const [autoSummaries, setAutoSummaries] = useState<string[]>(() => readList(SUMMARY_KEY, []));
   const [summaryCount, setSummaryCount] = useState(() => Math.max(0, Number(localStorage.getItem(SUMMARY_COUNT_KEY) || "0") || 0));
   const [characterSettings, setCharacterSettings] = useState<CharacterSettings>(() => { try { return { ...DEFAULT_CHARACTER, ...JSON.parse(localStorage.getItem(CHARACTER_KEY) || "{}") }; } catch { return { ...DEFAULT_CHARACTER }; } });
+  const [avatarData, setAvatarData] = useState(() => localStorage.getItem(AVATAR_KEY) || "");
+  const avatarSrc = avatarData || `${import.meta.env.BASE_URL}mascot.svg`;
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memorySearch, setMemorySearch] = useState("");
   const [bond, setBond] = useState(() => {
@@ -65,6 +68,16 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(SUMMARY_KEY, JSON.stringify(autoSummaries.slice(-30))); } catch {} }, [autoSummaries]);
   useEffect(() => { try { localStorage.setItem(SUMMARY_COUNT_KEY, String(summaryCount)); } catch {} }, [summaryCount]);
   useEffect(() => { try { localStorage.setItem(CHARACTER_KEY, JSON.stringify(characterSettings)); } catch {} }, [characterSettings]);
+  useEffect(() => { try { if (avatarData) localStorage.setItem(AVATAR_KEY, avatarData); else localStorage.removeItem(AVATAR_KEY); } catch { window.alert("头像文件太大，浏览器暂时无法保存。请尝试较小的图片。"); } }, [avatarData]);
+  function handleAvatarUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) { window.alert("请选择 3 MB 以内的图片文件。"); return; }
+    const reader = new FileReader();
+    reader.onload = () => { if (typeof reader.result === "string") setAvatarData(reader.result); };
+    reader.onerror = () => window.alert("读取头像失败，请重新选择图片。");
+    reader.readAsDataURL(file);
+  }
   useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
   useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
   useEffect(() => { try { localStorage.setItem(ADULT_MODE_KEY, String(adultMode)); } catch {} }, [adultMode]);
@@ -229,7 +242,7 @@ export default function App() {
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ schemaVersion: 6, exportedAt: new Date().toISOString(), messages, memories, autoSummaries, summaryCount, bond, checkinDate, adultMode, characterSettings }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 6, exportedAt: new Date().toISOString(), messages, memories, autoSummaries, summaryCount, bond, checkinDate, adultMode, characterSettings, avatarData }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -245,7 +258,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; autoSummaries?: unknown; summaryCount?: unknown; characterSettings?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; autoSummaries?: unknown; summaryCount?: unknown; characterSettings?: unknown; avatarData?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -263,6 +276,7 @@ export default function App() {
       setMemories(restoredMemories);
       setAutoSummaries(Array.isArray(data.autoSummaries) ? data.autoSummaries.filter((item): item is string => typeof item === "string").slice(-30) : []);
       if (data.characterSettings && typeof data.characterSettings === "object") setCharacterSettings({ ...DEFAULT_CHARACTER, ...data.characterSettings as Partial<CharacterSettings> });
+      if (typeof data.avatarData === "string" && data.avatarData.startsWith("data:image/") && data.avatarData.length < 4_200_000) setAvatarData(data.avatarData);
       setSummaryCount(typeof data.summaryCount === "number" ? Math.max(0, Math.min(29, data.summaryCount)) : 0);
       setAdultMode(data.adultMode === true);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
@@ -281,7 +295,7 @@ export default function App() {
         <div className="brand-mark">☾</div>
         <div className="brand-copy"><span>MOONLIGHT COMPANION</span><strong>银月龙姬</strong></div>
         <div className="character-card">
-          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬头像" />
+          <img className="avatar-image" src={avatarSrc} alt="银月龙姬头像" />
           <h2>{characterSettings.name || "银月龙姬"}</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
           <button className="profile-open" type="button" onClick={() => setShowProfile(true)}>查看角色档案</button>
         </div>
@@ -300,7 +314,7 @@ export default function App() {
       </aside>
       <section className="chat-panel">
         <header className="topbar">
-          <div className="topbar-title"><img className="topbar-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" /><div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div></div>
+          <div className="topbar-title"><img className="topbar-avatar" src={avatarSrc} alt="" /><div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div></div>
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
@@ -318,7 +332,7 @@ export default function App() {
           {searchText && messages.every((message) => !message.content.toLowerCase().includes(searchText.trim().toLowerCase())) && <p className="empty-search">没有找到匹配的聊天内容。</p>}
           {messages.filter((message) => !searchText.trim() || message.content.toLowerCase().includes(searchText.trim().toLowerCase())).map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
-              {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" />}
+              {message.role === "assistant" && <img className="mini-avatar" src={avatarSrc} alt="" />}
               <div className="message-content">
                 <span className="sender">{message.role === "assistant" ? (characterSettings.name || "银月龙姬") : "你"}</span>
                 <div className="bubble">{message.content}</div>
@@ -327,14 +341,14 @@ export default function App() {
               </div>
             </article>
           ))}
-          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
+          {busy && <article className="message-row assistant"><img className="mini-avatar" src={avatarSrc} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
         </div>
         
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
-          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬头像" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
-          <div className="character-editor"><p className="editor-hint">在这里自由定义角色的外观、性格、说话方式和世界观。保存后会用于后续 AI 对话。</p>{([["name","角色名称"],["appearance","外观设定"],["personality","性格与个性"],["voice","说话方式"],["relationship","与你的关系"],["world","背景与世界观"],["custom","补充指令"]] as const).map(([key,label]) => <label className="character-field" key={key}><span>{label}</span><textarea rows={key==="name"?1:3} maxLength={key==="custom"?1500:1000} value={characterSettings[key]} onChange={(event) => setCharacterSettings((current) => ({...current,[key]:event.target.value}))} /></label>)}<button className="character-reset" type="button" onClick={() => { if(window.confirm("恢复银月龙姬默认角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div>
+          <img className="profile-portrait" src={avatarSrc} alt="银月龙姬头像" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
+          <div className="character-editor"><div className="avatar-uploader"><img src={avatarSrc} alt="当前角色头像预览" /><div><strong>角色头像</strong><small>上传后保持原图，不重绘、不改画风。</small><label className="avatar-upload-button">从设备选择图片<input type="file" accept="image/*" onChange={handleAvatarUpload} /></label><button type="button" className="avatar-reset" onClick={() => setAvatarData("")}>恢复默认头像</button></div></div><p className="editor-hint">在这里自由定义角色的外观、性格、说话方式和世界观。保存后会用于后续 AI 对话。</p>{([["name","角色名称"],["appearance","外观设定"],["personality","性格与个性"],["voice","说话方式"],["relationship","与你的关系"],["world","背景与世界观"],["custom","补充指令"]] as const).map(([key,label]) => <label className="character-field" key={key}><span>{label}</span><textarea rows={key==="name"?1:3} maxLength={key==="custom"?1500:1000} value={characterSettings[key]} onChange={(event) => setCharacterSettings((current) => ({...current,[key]:event.target.value}))} /></label>)}<button className="character-reset" type="button" onClick={() => { if(window.confirm("恢复银月龙姬默认角色设定？")) setCharacterSettings({...DEFAULT_CHARACTER}); }}>恢复默认设定</button></div>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>
       </div>}
