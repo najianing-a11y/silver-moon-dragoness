@@ -63,3 +63,20 @@ def test_chat_rejects_blank_memory():
         json={"message": "你好", "memories": ["   "]},
     )
     assert response.status_code == 200
+
+
+def test_health_reports_mock_is_not_real_ai(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "mock")
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["ai_ready"] is False
+
+
+def test_health_reports_configured_provider(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "openai-compatible")
+    monkeypatch.setenv("AI_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_MODEL", "test-model")
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["ai_ready"] is True
