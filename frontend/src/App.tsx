@@ -3,12 +3,15 @@ import { PROFILE } from "./data/character";
 
 type Message = { role: "user" | "assistant"; content: string; id: number };
 type Mood = "开心" | "平静" | "好奇" | "疲惫" | "低落";
+type Tone = "自然" | "温柔" | "活泼" | "理性" | "简洁";
 const API_BASE = import.meta.env.VITE_API_BASE_URL?.trim() || "";
 const CHAT_KEY = "silver-moon-dragoness-chat-v1";
 const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const MOOD_KEY = "silver-moon-dragoness-mood-v1";
+const TONE_KEY = "silver-moon-dragoness-tone-v1";
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
 const MOODS: Mood[] = ["开心", "平静", "好奇", "疲惫", "低落"];
+const TONES: Tone[] = ["自然", "温柔", "活泼", "理性", "简洁"];
 const RELATION_KEY = "silver-moon-dragoness-bond-v1";
 const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
 const QUICK_PROMPTS = ["今天给我一点鼓励吧", "讲一个月光庭院的小故事", "我们来玩一道谜题", "帮我整理今天的计划"];
@@ -41,6 +44,7 @@ export default function App() {
     const saved = localStorage.getItem(MOOD_KEY);
     return MOODS.includes(saved as Mood) ? saved as Mood : "平静";
   });
+  const [tone, setTone] = useState<Tone>(() => { const saved = localStorage.getItem(TONE_KEY); return TONES.includes(saved as Tone) ? saved as Tone : "自然"; });
   const [memoryDraft, setMemoryDraft] = useState("");
   const [bond, setBond] = useState(() => {
     const value = Number(localStorage.getItem(RELATION_KEY) || "0");
@@ -58,6 +62,7 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-100))); } catch {} }, [messages]);
   useEffect(() => { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memories.slice(-30))); } catch {} }, [memories]);
   useEffect(() => { try { localStorage.setItem(MOOD_KEY, mood); } catch {} }, [mood]);
+  useEffect(() => { try { localStorage.setItem(TONE_KEY, tone); } catch {} }, [tone]);
   useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
   useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
 
@@ -117,7 +122,8 @@ export default function App() {
             message: text,
             history: next.slice(-20).map(({ role, content }) => ({ role, content })),
             memories: selectRelevantMemories(text, memories),
-            mood
+            mood,
+            tone
           })
           });
         } finally {
@@ -174,7 +180,7 @@ export default function App() {
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ schemaVersion: 2, exportedAt: new Date().toISOString(), messages, memories, mood, bond, checkinDate }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 3, exportedAt: new Date().toISOString(), messages, memories, mood, tone, bond, checkinDate }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -190,7 +196,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; bond?: unknown; checkinDate?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; tone?: unknown; bond?: unknown; checkinDate?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -204,10 +210,12 @@ export default function App() {
         return item.trim();
       });
       const restoredMood = MOODS.includes(data.mood as Mood) ? data.mood as Mood : "平静";
+      const restoredTone = TONES.includes(data.tone as Tone) ? data.tone as Tone : "自然";
       if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情和互动成长值。确定继续吗？")) return;
       setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
       setMemories(restoredMemories);
       setMood(restoredMood);
+      setTone(restoredTone);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
       setCheckinDate(typeof data.checkinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
       window.alert("备份导入成功，数据已更新。");
@@ -240,8 +248,9 @@ export default function App() {
           <span className="eyebrow">当前心情 · 可随时调整</span>
           <div className="mood-options">{MOODS.map((item) => <button key={item} className={mood === item ? "mood active" : "mood"} onClick={() => setMood(item)} type="button">{item}</button>)}</div>
         </div>
+        <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
         <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
-        <div className="side-footer">EARLY ACCESS · 0.5.0</div>
+        <div className="side-footer">EARLY ACCESS · 0.6.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
