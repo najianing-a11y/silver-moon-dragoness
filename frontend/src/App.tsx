@@ -135,7 +135,14 @@ export default function App() {
               tone
             })
           });
-          if (!response.ok) throw new Error(`服务器返回 ${response.status}`);
+          if (!response.ok) {
+            let detail = "";
+            try {
+              const payload: unknown = await response.json();
+              if (payload && typeof payload === "object" && "detail" in payload && typeof payload.detail === "string") detail = payload.detail;
+            } catch {}
+            throw new Error(`HTTP ${response.status}${detail ? ": " + detail : ""}`);
+          }
           const data: unknown = await response.json();
           if (!data || typeof data !== "object" || !("reply" in data) || typeof data.reply !== "string" || !data.reply.trim()) {
             throw new Error("后端返回了无效的回复格式");
@@ -151,7 +158,8 @@ export default function App() {
       if (error instanceof DOMException && error.name === "AbortError") {
         setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "好啦，已经停下这次回复。你可以重新组织一下问题再发给我～" }]);
       } else {
-        setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "唔……我暂时连不上后端。请确认服务已经启动，再试一次，好吗？" }]);
+        const detail = error instanceof Error ? error.message : String(error);
+        setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: `请求失败：${detail}。把这条错误提示发给我，我就能继续定位。` }]);
       }
     } finally { activeRequestRef.current = null; setBusy(false); }
   }
