@@ -77,9 +77,9 @@ export default function App() {
   useEffect(() => { const panel = conversationRef.current; if (panel) panel.scrollTop = panel.scrollHeight; }, [messages, busy]);
 
   function selectRelevantMemories(query: string, items: string[], limit = 12) {
-    const segments = query.toLocaleLowerCase().match(/[\\p{Script=Han}]+|[a-z0-9]+/gu) || [];
+    const segments = query.toLocaleLowerCase().match(/[\p{Script=Han}]+|[a-z0-9]+/gu) || [];
     const terms = segments.flatMap((segment) => {
-      if (/^\\p{Script=Han}+$/u.test(segment)) {
+      if (/^\p{Script=Han}+$/u.test(segment)) {
         if (segment.length < 2) return [];
         return Array.from({ length: segment.length - 1 }, (_, index) => segment.slice(index, index + 2));
       }
@@ -297,7 +297,7 @@ export default function App() {
             <input value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} placeholder="写下一件希望银月龙姬记住的事……" maxLength={240} />
             <button type="submit" disabled={!memoryDraft.trim() || memories.length >= 30}>保存记忆</button>
           </form>
-          {memories.length > 0 && <div className="memory-tools"><input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="搜索已保存的记忆…" aria-label="搜索已保存的记忆" /><button type="button" onClick={() => { if (window.confirm("确定删除全部 记忆吗？此操作无法撤销。")) { setMemories([]); setMemorySearch(""); } }}>清空记忆</button></div>}
+          {memories.length > 0 && <div className="memory-tools"><input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="搜索已保存的记忆…" aria-label="搜索已保存的记忆" /><button type="button" onClick={() => { if (window.confirm("确定删除全部记忆吗？此操作无法撤销。")) { setMemories([]); setMemorySearch(""); } }}>清空记忆</button></div>}
           {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => ({ item, index })).filter(({ item }) => !memorySearch.trim() || item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())).map(({ item, index }) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => editMemory(index)} aria-label="编辑这条记忆">编辑</button><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}
             {memories.every((item) => !item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())) && memorySearch.trim() && <span className="memory-empty">没有找到匹配的记忆。</span>}
           </div>}
