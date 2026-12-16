@@ -126,3 +126,14 @@ The score is a lightweight, user-visible progress indicator, not a measure of af
 - Frontend chat requests time out after 60 seconds.
 - Connection status differentiates demo, mock backend, configured real AI, unconfigured backend, and unreachable backend.
 - Frontend, backend metadata, and preview UI version labels aligned to 0.5.0.
+
+
+## Phase 7 — Conversation personalization and deployable API (0.6.0)
+
+Implemented in 0.6.0:
+- Five user-controlled conversation tones, persisted locally and included in JSON backup/restore.
+- The backend validates tone values and adds corresponding guidance to the system prompt for a configured real model.
+- Configurable exact CORS origins through `CORS_ORIGINS`.
+- Docker image and deployment guide for hosting the API separately from the static GitHub Pages frontend.
+
+Still required before public real-model launch: select a provider, configure its secret key in the hosting dashboard, set usage limits, and add authentication plus server-side rate limiting. The public static preview remains demo-only until a backend URL is configured.
