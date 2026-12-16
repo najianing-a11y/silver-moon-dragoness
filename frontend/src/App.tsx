@@ -122,24 +122,28 @@ export default function App() {
         reply = demoReply(text, mood);
       } else {
         const timeoutId = window.setTimeout(() => controller.abort(), 60000);
-        let response: Response;
         try {
-          response = await fetch(`${API_BASE}/api/chat`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            message: text,
-            history: next.slice(-20).map(({ role, content }) => ({ role, content })),
-            memories: selectRelevantMemories(text, memories),
-            mood,
-            tone
-          })
+          const response = await fetch(`${API_BASE}/api/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              message: text,
+              history: next.slice(-20).map(({ role, content }) => ({ role, content })),
+              memories: selectRelevantMemories(text, memories),
+              mood,
+              tone
+            })
           });
+          if (!response.ok) throw new Error(`服务器返回 ${response.status}`);
+          const data: unknown = await response.json();
+          if (!data || typeof data !== "object" || !("reply" in data) || typeof data.reply !== "string" || !data.reply.trim()) {
+            throw new Error("后端返回了无效的回复格式");
+          }
+          reply = data.reply.trim();
         } finally {
           window.clearTimeout(timeoutId);
         }
-        if (!response.ok) throw new Error(`服务器返回 ${response.status}`);
-        const data: { reply: string } = await response.json(); reply = data.reply;
       }
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: reply }]);
       setBond((value) => Math.min(100, value + 1));
@@ -312,7 +316,7 @@ export default function App() {
       </div>}
         <form className="composer" onSubmit={sendMessage}>
           <label htmlFor="chat-input" className="sr-only">输入消息</label>
-          <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" disabled={busy} />
+          <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" maxLength={4000} disabled={busy} />
           {busy && <button className="cancel-button" type="button" onClick={cancelReply}>停止回复</button>}
           <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息">发送 <span>↗</span></button>
         </form>
