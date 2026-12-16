@@ -2,6 +2,28 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string; id: number };
 const API_BASE = import.meta.env.VITE_API_BASE_URL?.trim() || "";
+const STORAGE_KEY = "silver-moon-dragoness-chat-v1";
+const WELCOME: Message = {
+  id: 1,
+  role: "assistant",
+  content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？"
+};
+
+function loadMessages(): Message[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return [WELCOME];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [WELCOME];
+    const valid = parsed.filter((item): item is Message =>
+      item && (item.role === "user" || item.role === "assistant") &&
+      typeof item.content === "string" && typeof item.id === "number"
+    ).slice(-100);
+    return valid.length ? valid : [WELCOME];
+  } catch {
+    return [WELCOME];
+  }
+}
 
 function demoReply(message: string) {
   const text = message.trim();
@@ -14,13 +36,19 @@ function demoReply(message: string) {
 }
 
 export default function App() {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" }
-  ]);
+  const [messages, setMessages] = useState<Message[]>(loadMessages);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline" | "demo">("checking");
   const conversationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-100)));
+    } catch {
+      // Storage can be unavailable in private browsing or when device storage is full.
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (!API_BASE) {
@@ -42,7 +70,7 @@ export default function App() {
     event.preventDefault();
     const text = input.trim();
     if (!text || busy) return;
-    const next = [...messages, { id: Date.now(), role: "user" as const, content: text }];
+    const next: Message[] = [...messages, { id: Date.now(), role: "user", content: text }];
     setMessages(next);
     setInput("");
     setBusy(true);
@@ -55,7 +83,7 @@ export default function App() {
         const response = await fetch(`${API_BASE}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, history: next.slice(-10).map(({ role, content }) => ({ role, content })) })
+          body: JSON.stringify({ message: text, history: next.slice(-20).map(({ role, content }) => ({ role, content })) })
         });
         if (!response.ok) throw new Error(`服务器返回 ${response.status}`);
         const data: { reply: string } = await response.json();
@@ -73,6 +101,11 @@ export default function App() {
     }
   }
 
+  function clearConversation() {
+    if (busy || !window.confirm("要清空这台设备上保存的聊天记录吗？")) return;
+    setMessages([{ ...WELCOME, id: Date.now() }]);
+  }
+
   return (
     <main className="app-shell">
       <aside className="side-panel">
@@ -88,13 +121,16 @@ export default function App() {
           <span className="eyebrow">TODAY'S NOTE</span>
           <p>“无论今天过得怎样，都给自己留一点温柔。”</p>
         </div>
-        <div className="side-footer">EARLY ACCESS · 0.1.1</div>
+        <div className="side-footer">EARLY ACCESS · 0.2.1</div>
       </aside>
 
       <section className="chat-panel">
         <header className="topbar">
           <div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div>
-          <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
+          <div className="topbar-actions">
+            <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
+            <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空记录</button>
+          </div>
         </header>
 
         <div className="conversation" ref={conversationRef}>
@@ -108,7 +144,7 @@ export default function App() {
               </div>
             </article>
           ))}
-          {busy && <article className="message-row assistant"><div className="mini-avatar">月</div><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing">正在想怎么回答你……</div></div></article>}
+          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing">正在想怎么回答你……</div></div></article>}
         </div>
 
         <form className="composer" onSubmit={sendMessage}>
@@ -116,7 +152,7 @@ export default function App() {
           <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" disabled={busy} />
           <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息">发送 <span>↗</span></button>
         </form>
-        <p className="privacy-note">{apiStatus === "demo" ? "手机体验版 · 本地模拟回复 · 尚未接入真正 AI" : "开发预览版 · 暂不需要 API Key"}</p>
+        <p className="privacy-note">{apiStatus === "demo" ? "手机体验版 · 模拟回复 · 聊天记录仅保存在当前设备" : "开发预览版 · 聊天记录仅保存在当前设备"}</p>
       </section>
     </main>
   );
