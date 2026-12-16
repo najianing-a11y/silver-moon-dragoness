@@ -10,9 +10,9 @@ services:
       - key: AI_PROVIDER
         value: openai-compatible
       - key: AI_BASE_URL
-        value: https://openrouter.ai/api/v1
+        value: https://api.groq.com/openai/v1
       - key: AI_MODEL
-        value: openrouter/free
+        value: openai/gpt-oss-120b
       - key: AI_API_KEY
         sync: false
       - key: CORS_ORIGINS
