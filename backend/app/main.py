@@ -1,8 +1,10 @@
 import os
+import time
+from collections import defaultdict, deque
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
@@ -50,6 +52,28 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     provider: str = "mock"
+
+
+# Best-effort per-client limiter for the single-instance hobby deployment.
+# For multi-instance/public production deployments, replace with a shared Redis-backed limiter.
+_chat_requests: dict[str, deque[float]] = defaultdict(deque)
+_CHAT_LIMIT = 20
+_CHAT_WINDOW_SECONDS = 60
+
+
+def enforce_chat_rate_limit(request: Request) -> None:
+    client_key = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    recent = _chat_requests[client_key]
+    while recent and now - recent[0] >= _CHAT_WINDOW_SECONDS:
+        recent.popleft()
+    if len(recent) >= _CHAT_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many chat requests. Please wait a minute and try again.",
+            headers={"Retry-After": "60"},
+        )
+    recent.append(now)
 
 
 CHARACTER_PROMPT = """你是银月龙姬，一位温柔、灵动、略带俏皮的银白龙娘。
@@ -133,7 +157,8 @@ def health() -> dict[str, str | bool]:
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat(payload: ChatRequest) -> ChatResponse:
+async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
+    enforce_chat_rate_limit(request)
     provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
     if provider in ("mock", ""):
         return ChatResponse(reply=mock_reply(payload.message), provider="mock")
