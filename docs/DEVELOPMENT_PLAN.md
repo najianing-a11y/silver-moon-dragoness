@@ -20,7 +20,7 @@ The project will be delivered in small, testable milestones. Each milestone shou
 
 **Scope**
 - Responsive chat layout with mobile-first navigation.
-- Character profile configuration.
+- Character profile configuration and a browsable character archive.
 - Backend health and configuration endpoints.
 - Mock model adapter for deterministic development.
 
@@ -98,3 +98,14 @@ The project will be delivered in small, testable milestones. Each milestone shou
 ## Working order
 
 Prioritize a reliable text-chat vertical slice before adding complex memory, visual customization, or voice. Keep each feature behind a clear interface so optional services can be omitted without breaking core chat.
+
+
+## Phase 4 — Character archive and companion interactions (implemented in 0.4.0)
+
+- Read-only character archive with appearance, personality, preferences, and fictional background.
+- Optional daily check-in, limited to once per local calendar day.
+- A transparent local interaction score: +1 after a successful assistant reply and +2 for a daily check-in, capped at 100.
+- Four quick conversation starters and local chat-history search.
+- Relationship score and check-in date are included in JSON backup/restore.
+
+The score is a lightweight, user-visible progress indicator, not a measure of affection or obligation. It has no streak penalties, countdowns, or loss mechanics. All values stay in the current browser profile.
