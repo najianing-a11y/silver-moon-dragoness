@@ -14,7 +14,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
@@ -31,6 +31,7 @@ class ChatRequest(BaseModel):
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
     memories: list[str] = Field(default_factory=list, max_length=12)
     mood: str = Field(default="平静", max_length=20)
+    tone: Literal["自然", "温柔", "活泼", "理性", "简洁"] = "自然"
 
     @field_validator("message")
     @classmethod
@@ -79,6 +80,14 @@ async def openai_compatible_reply(payload: ChatRequest) -> str:
     system_prompt = CHARACTER_PROMPT
     if payload.mood:
         system_prompt += f"\n当前角色心情设定：{payload.mood}。请自然地体现在语气中，不要声称这是用户的情绪。"
+    tone_guidance = {
+        "自然": "表达自然流畅，像熟悉的伙伴交谈。",
+        "温柔": "语气温柔、耐心，适当给予情绪支持，避免过度甜腻。",
+        "活泼": "语气明快、有活力，可以适度俏皮，但不要影响信息准确性。",
+        "理性": "先讲清逻辑和依据，再给结论；保持友善但不过度渲染情绪。",
+        "简洁": "优先简明回答重点，除非用户要求，否则避免冗长铺陈。",
+    }
+    system_prompt += f"\n用户偏好的对话风格：{tone_guidance[payload.tone]}"
     if payload.memories:
         memory_text = "\n".join(f"- {item}" for item in payload.memories[-12:])
         system_prompt += (
