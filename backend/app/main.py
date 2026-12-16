@@ -111,9 +111,16 @@ async def openai_compatible_reply(payload: ChatRequest) -> str:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health() -> dict[str, str | bool]:
     provider = os.getenv("AI_PROVIDER", "mock").strip().lower()
-    return {"status": "ok", "service": "silver-moon-dragoness-api", "provider": provider}
+    configured = all(os.getenv(key, "").strip() for key in ("AI_BASE_URL", "AI_API_KEY", "AI_MODEL"))
+    ai_ready = provider in ("openai-compatible", "openai_compatible") and configured
+    return {
+        "status": "ok",
+        "service": "silver-moon-dragoness-api",
+        "provider": provider,
+        "ai_ready": ai_ready,
+    }
 
 
 @app.post("/api/chat", response_model=ChatResponse)
