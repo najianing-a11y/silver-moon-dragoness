@@ -4,7 +4,7 @@ import { PROFILE } from "./data/character";
 type Message = { role: "user" | "assistant"; content: string; id: number };
 type Mood = "开心" | "平静" | "好奇" | "疲惫" | "低落";
 type Tone = "自然" | "温柔" | "活泼" | "理性" | "简洁";
-const API_BASE = import.meta.env.VITE_API_BASE_URL?.trim() || "https://silver-moon-dragoness.workers.dev";
+const API_BASE = "https://silver-moon-dragoness.najianing.workers.dev";
 const CHAT_KEY = "silver-moon-dragoness-chat-v1";
 const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const MOOD_KEY = "silver-moon-dragoness-mood-v1";
