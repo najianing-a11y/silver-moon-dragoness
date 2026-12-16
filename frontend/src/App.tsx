@@ -146,10 +146,12 @@ export default function App() {
         return item.trim();
       });
       const restoredMood = MOODS.includes(data.mood as Mood) ? data.mood as Mood : "平静";
-      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆和心情。确定继续吗？")) return;
+      if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情和互动成长值。确定继续吗？")) return;
       setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
       setMemories(restoredMemories);
       setMood(restoredMood);
+      setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
+      setCheckinDate(typeof data.checkinDate === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
       window.alert("备份导入成功，数据已更新。");
     } catch (error) {
       window.alert(error instanceof Error && error.message === "limit"
