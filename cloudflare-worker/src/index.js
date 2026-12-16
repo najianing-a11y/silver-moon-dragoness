@@ -1,4 +1,5 @@
 const DEFAULT_ORIGIN = "https://najianing-a11y.github.io";
+const VERSION = "diagnostic-2026-12-17";
 const MAX_BODY = 64 * 1024;
 const LIMIT = 20;
 const WINDOW_MS = 60_000;
@@ -18,16 +19,17 @@ const TONES = {
   "简洁": "优先简明回答重点，除非用户要求，否则避免冗长铺陈。"
 };
 
-function json(data, status = 200, origin = DEFAULT_ORIGIN, extra = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": origin,
-      "Vary": "Origin",
-      ...extra
-    }
-  });
+function json(data, status = 200, origin = null, extra = {}) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...extra
+  };
+  if (origin) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Vary"] = "Origin";
+  }
+  return new Response(JSON.stringify(data), { status, headers });
 }
 
 function allowedOrigin(request, env) {
@@ -49,20 +51,31 @@ export default {
         "Vary": "Origin"
       }});
     }
+
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") {
-      const ready = Boolean(env.DEEPSEEK_API_KEY);
-      return json({ status: "ok", service: "silver-moon-dragoness-api", provider: "deepseek", ai_ready: ready }, 200, origin || DEFAULT_ORIGIN);
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
+      return json({
+        status: "ok",
+        service: "silver-moon-dragoness-api",
+        provider: "deepseek",
+        version: VERSION,
+        ai_ready: Boolean(env.DEEPSEEK_API_KEY),
+        routes: ["/health", "/api/chat"]
+      }, 200, origin);
     }
+
     if (url.pathname !== "/api/chat" || request.method !== "POST") {
-      return json({ detail: "Not found" }, 404, origin || DEFAULT_ORIGIN);
+      return json({ detail: "Not found", service: "silver-moon-dragoness-api", version: VERSION }, 404, origin);
     }
-    if (!origin) return json({ detail: "Origin not allowed" }, 403, DEFAULT_ORIGIN);
+    if (!origin) return json({ detail: "Origin not allowed" }, 403);
+
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const now = Date.now();
     const recent = (buckets.get(ip) || []).filter(t => now - t < WINDOW_MS);
     if (recent.length >= LIMIT) return json({ detail: "Too many chat requests. Please wait a minute and try again." }, 429, origin, { "Retry-After": "60" });
-    recent.push(now); buckets.set(ip, recent);
+    recent.push(now);
+    buckets.set(ip, recent);
+
     try {
       const length = Number(request.headers.get("Content-Length") || 0);
       if (length > MAX_BODY) return json({ detail: "Request body too large" }, 413, origin);
@@ -84,6 +97,7 @@ export default {
         messages.push({ role: "user", content: body.message.trim() });
       }
       if (!env.DEEPSEEK_API_KEY) return json({ detail: "DeepSeek API key is not configured" }, 503, origin);
+
       const upstream = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST",
         headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" },
@@ -94,7 +108,7 @@ export default {
       const data = await upstream.json();
       const reply = data?.choices?.[0]?.message?.content;
       if (typeof reply !== "string" || !reply.trim()) return json({ detail: "DeepSeek returned an invalid response" }, 502, origin);
-      return json({ reply: reply.trim(), provider: "deepseek" }, 200, origin);
+      return json({ reply: reply.trim(), provider: "deepseek", version: VERSION }, 200, origin);
     } catch (error) {
       if (error instanceof SyntaxError) return json({ detail: "Invalid JSON request" }, 400, origin);
       return json({ detail: "AI provider request failed. Check Worker logs and DeepSeek settings." }, 502, origin);
