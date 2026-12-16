@@ -110,3 +110,8 @@ See [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) and [docs/ARCHITECTURE.
 MIT. See [LICENSE](LICENSE).
 
 This is an independent open-source project and is not affiliated with any model provider.
+
+
+### Backup restore
+
+The preview supports restoring exported JSON backups. It validates file size, structure, message roles and content lengths, and memory limits before asking for confirmation. Invalid files do not replace current local data.
