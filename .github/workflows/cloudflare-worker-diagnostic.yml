@@ -53,12 +53,15 @@ jobs:
 
           echo "## Active deployment"
           jq -r '
-            .result.deployments[0] as $d |
-            if $d == null then
+            if ((.result.deployments // []) | length) == 0 then
               "No deployment was returned."
             else
-              "Deployment ID: ($d.id)\nCreated: ($d.created_on)\nSource: ($d.source)\nVersions:"
-              , ($d.versions[] | "  - (.version_id) ((.percentage)% traffic)")
+              .result.deployments[0] |
+              "Deployment ID: " + (.id // "unknown") +
+              "\\nCreated: " + (.created_on // "unknown") +
+              "\\nSource: " + (.source // "unknown") +
+              "\\nVersions:\\n" +
+              ([.versions[]? | "  - " + .version_id + " (" + (.percentage | tostring) + "% traffic)"] | join("\\n"))
             end
           ' <<<"$deployments"
 
