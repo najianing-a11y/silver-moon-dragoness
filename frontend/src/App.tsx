@@ -166,6 +166,15 @@ export default function App() {
         <div className="character-card">
           <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银月龙姬 Q 版形象" />
           <h2>银月龙姬</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
+          <button className="profile-open" type="button" onClick={() => setShowProfile(true)}>查看角色档案</button>
+        </div>
+        <div className="bond-card">
+          <div className="bond-heading"><span className="eyebrow">SHARED JOURNEY</span><strong>{bond}/100</strong></div>
+          <div className="bond-track"><span style={{ width: `${bond}%` }} /></div>
+          <p>{bond < 20 ? "初识 · 故事刚刚开始" : bond < 50 ? "熟悉 · 积累共同话题" : bond < 80 ? "默契 · 留下更多回忆" : "知心 · 一起探索新故事"}</p>
+          <button className="checkin-button" type="button" onClick={dailyCheckin} disabled={checkinDate === new Date().toLocaleDateString("en-CA")}>{checkinDate === new Date().toLocaleDateString("en-CA") ? "今日已打卡" : "今日打个招呼 · +2"}</button>
+          <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
+        </div>
         </div>
         <div className="mood-card">
           <span className="eyebrow">当前心情 · 可随时调整</span>
@@ -178,6 +187,7 @@ export default function App() {
         <header className="topbar">
           <div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div>
           <div className="topbar-actions">
+            <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <span className={`connection ${apiStatus}`}><i />{apiStatus === "online" ? "服务已连接" : apiStatus === "offline" ? "后端未连接" : apiStatus === "demo" ? "手机体验模式" : "正在检查"}</span>
             <button className="clear-button" type="button" onClick={exportData}>导出备份</button>
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
@@ -208,6 +218,14 @@ export default function App() {
           </form>
           {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}</div>}
         </section>
+      {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
+        <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
+          <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
+          <span className="eyebrow">CHARACTER ARCHIVE</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
+          <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,喜好:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <p className="profile-disclaimer">{PROFILE.note}</p>
+        </section>
+      </div>}
         <form className="composer" onSubmit={sendMessage}>
           <label htmlFor="chat-input" className="sr-only">输入消息</label>
           <input id="chat-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="和银月龙姬说说话吧……" disabled={busy} />
