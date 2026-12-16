@@ -2,16 +2,12 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { PROFILE } from "./data/character";
 
 type Message = { role: "user" | "assistant"; content: string; id: number };
-type Mood = "开心" | "平静" | "好奇" | "疲惫" | "低落";
-type Tone = "自然" | "温柔" | "活泼" | "理性" | "简洁";
 const API_BASE = "https://silver-moon-dragoness.najianing.workers.dev";
 const CHAT_KEY = "silver-moon-dragoness-chat-v1";
 const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
-const MOOD_KEY = "silver-moon-dragoness-mood-v1";
-const TONE_KEY = "silver-moon-dragoness-tone-v1";
+const SUMMARY_KEY = "silver-moon-dragoness-auto-summaries-v1";
+const SUMMARY_COUNT_KEY = "silver-moon-dragoness-summary-count-v1";
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
-const MOODS: Mood[] = ["开心", "平静", "好奇", "疲惫", "低落"];
-const TONES: Tone[] = ["自然", "温柔", "活泼", "理性", "简洁"];
 const RELATION_KEY = "silver-moon-dragoness-bond-v1";
 const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
 const ADULT_MODE_KEY = "silver-moon-dragoness-adult-mode-v1";
@@ -41,11 +37,8 @@ function demoReply(message: string, mood: Mood) {
 export default function App() {
   const [messages, setMessages] = useState<Message[]>(() => readList(CHAT_KEY, [WELCOME]));
   const [memories, setMemories] = useState<string[]>(() => readList(MEMORY_KEY, []));
-  const [mood, setMood] = useState<Mood>(() => {
-    const saved = localStorage.getItem(MOOD_KEY);
-    return MOODS.includes(saved as Mood) ? saved as Mood : "平静";
-  });
-  const [tone, setTone] = useState<Tone>(() => { const saved = localStorage.getItem(TONE_KEY); return TONES.includes(saved as Tone) ? saved as Tone : "自然"; });
+  const [autoSummaries, setAutoSummaries] = useState<string[]>(() => readList(SUMMARY_KEY, []));
+  const [summaryCount, setSummaryCount] = useState(() => Math.max(0, Number(localStorage.getItem(SUMMARY_COUNT_KEY) || "0") || 0));
   const [memoryDraft, setMemoryDraft] = useState("");
   const [memorySearch, setMemorySearch] = useState("");
   const [bond, setBond] = useState(() => {
@@ -65,8 +58,8 @@ export default function App() {
 
   useEffect(() => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-100))); } catch {} }, [messages]);
   useEffect(() => { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memories.slice(-30))); } catch {} }, [memories]);
-  useEffect(() => { try { localStorage.setItem(MOOD_KEY, mood); } catch {} }, [mood]);
-  useEffect(() => { try { localStorage.setItem(TONE_KEY, tone); } catch {} }, [tone]);
+  useEffect(() => { try { localStorage.setItem(SUMMARY_KEY, JSON.stringify(autoSummaries.slice(-30))); } catch {} }, [autoSummaries]);
+  useEffect(() => { try { localStorage.setItem(SUMMARY_COUNT_KEY, String(summaryCount)); } catch {} }, [summaryCount]);
   useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
   useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
   useEffect(() => { try { localStorage.setItem(ADULT_MODE_KEY, String(adultMode)); } catch {} }, [adultMode]);
@@ -136,7 +129,7 @@ export default function App() {
             reject(new DOMException("Request cancelled", "AbortError"));
           }, { once: true });
         });
-        reply = demoReply(text, mood);
+        reply = demoReply(text, "平静");
       } else {
         const timeoutId = window.setTimeout(() => controller.abort(), 60000);
         try {
@@ -147,9 +140,9 @@ export default function App() {
             body: JSON.stringify({
               message: text,
               history: next.slice(-20).map(({ role, content }) => ({ role, content })),
-              memories: selectRelevantMemories(text, memories),
-              mood,
-              tone,
+              memories: selectRelevantMemories(text, [...memories, ...autoSummaries]),
+              mood: "请根据对话自行判断角色当下情绪",
+              tone: "请根据上下文自主调整表达语气",
               adultMode
             })
           });
@@ -172,6 +165,15 @@ export default function App() {
       }
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: reply }]);
       setBond((value) => Math.min(100, value + 1));
+      const nextCount = summaryCount + 1;
+      if (nextCount >= 30 && API_BASE) {
+        setSummaryCount(0);
+        try {
+          const summaryResponse = await fetch(`${API_BASE}/api/memory-summary`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ history: [...next, { id: Date.now() + 1, role: "assistant", content: reply }].slice(-100).map(({ role, content }) => ({ role, content })), previousSummaries: autoSummaries.slice(-8), memories: memories.slice(-20) }) });
+          if (summaryResponse.ok) { const result = await summaryResponse.json() as { summary?: string }; if (typeof result.summary === "string" && result.summary.trim()) setAutoSummaries((items) => [...items, result.summary!.trim()].slice(-30)); }
+          else setSummaryCount(29);
+        } catch { setSummaryCount(29); }
+      } else setSummaryCount(nextCount);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "好啦，已经停下这次回复。你可以重新组织一下问题再发给我～" }]);
@@ -221,7 +223,7 @@ export default function App() {
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ schemaVersion: 4, exportedAt: new Date().toISOString(), messages, memories, mood, tone, bond, checkinDate, adultMode }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 5, exportedAt: new Date().toISOString(), messages, memories, autoSummaries, summaryCount, bond, checkinDate, adultMode }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -237,7 +239,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; tone?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; autoSummaries?: unknown; summaryCount?: unknown; bond?: unknown; checkinDate?: unknown; adultMode?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -250,13 +252,11 @@ export default function App() {
         if (typeof item !== "string" || item.length > 240 || !item.trim()) throw new Error("invalid");
         return item.trim();
       });
-      const restoredMood = MOODS.includes(data.mood as Mood) ? data.mood as Mood : "平静";
-      const restoredTone = TONES.includes(data.tone as Tone) ? data.tone as Tone : "自然";
       if (!window.confirm("导入备份会替换当前设备上的聊天记录、记忆、心情、对话风格和互动成长值。确定继续吗？")) return;
       setMessages(restoredMessages.length ? restoredMessages : [{ ...WELCOME, id: Date.now() }]);
       setMemories(restoredMemories);
-      setMood(restoredMood);
-      setTone(restoredTone);
+      setAutoSummaries(Array.isArray(data.autoSummaries) ? data.autoSummaries.filter((item): item is string => typeof item === "string").slice(-30) : []);
+      setSummaryCount(typeof data.summaryCount === "number" ? Math.max(0, Math.min(29, data.summaryCount)) : 0);
       setAdultMode(data.adultMode === true);
       setBond(typeof data.bond === "number" && Number.isFinite(data.bond) ? Math.max(0, Math.min(100, Math.round(data.bond))) : 0);
       setCheckinDate(typeof data.checkinDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.checkinDate) ? data.checkinDate : "");
@@ -274,7 +274,7 @@ export default function App() {
         <div className="brand-mark">☾</div>
         <div className="brand-copy"><span>MOONLIGHT COMPANION</span><strong>银月龙姬</strong></div>
         <div className="character-card">
-          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银月龙姬 Q 版形象" />
+          <img className="avatar-image" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银月龙姬 Q 版形象" />
           <h2>银月龙姬</h2><p>来自月色彼端的银白龙姬</p><span className="status"><i /> 随时可以聊天</span>
           <button className="profile-open" type="button" onClick={() => setShowProfile(true)}>查看角色档案</button>
         </div>
@@ -286,17 +286,13 @@ export default function App() {
           <button className="bond-reset" type="button" onClick={resetBond}>重置成长值</button>
           <span className="bond-hint">互动成长值仅保存在本设备，可随时重置。</span>
         </div>
-        <div className="mood-card">
-          <span className="eyebrow">当前心情 · 可随时调整</span>
-          <div className="mood-options">{MOODS.map((item) => <button key={item} className={mood === item ? "mood active" : "mood"} onClick={() => setMood(item)} type="button">{item}</button>)}</div>
-        </div>
-        <div className="tone-card"><span className="eyebrow">对话风格 · 真实模型生效</span><div className="tone-options">{TONES.map((item) => <button key={item} className={tone === item ? "tone active" : "tone"} onClick={() => setTone(item)} type="button" aria-pressed={tone === item}>{item}</button>)}</div><p>选择你喜欢的表达方式；连接真实 AI 后会作为风格偏好发送。</p></div>
-        <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
+        <div className="mood-card"><span className="eyebrow">自主情绪与语气</span><p>她会根据你们的聊天内容和当下气氛，自然调整情绪与表达方式。</p></div>
+                <div className="side-note"><span className="eyebrow">TODAY'S NOTE</span><p>“无论今天过得怎样，都给自己留一点温柔。”</p></div>
         <div className="side-footer">MOONLIGHT EDITION · 0.9.0</div>
       </aside>
       <section className="chat-panel">
         <header className="topbar">
-          <div className="topbar-title"><img className="topbar-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div></div>
+          <div className="topbar-title"><img className="topbar-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" /><div><span className="eyebrow">YOUR MOONLIT COMPANION</span><h1>与银月龙姬对话</h1></div></div>
           <div className="topbar-actions">
             <input className="chat-search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="搜索聊天…" aria-label="搜索聊天记录" />
             <button className="clear-button profile-shortcut" type="button" onClick={() => setShowProfile(true)}>角色档案</button>
@@ -306,15 +302,7 @@ export default function App() {
             <label className="clear-button import-button">导入备份<input type="file" accept="application/json,.json" onChange={importData} /></label>
             <button className="clear-button" type="button" onClick={clearConversation} disabled={busy}>清空聊天</button>
           </div>
-          <div className="mobile-preferences" aria-label="快速调整对话偏好">
-            <span>心情</span>
-            {MOODS.map((item) => <button key={item} type="button" className={mood === item ? "active" : ""} aria-pressed={mood === item} onClick={() => setMood(item)}>{item}</button>)}
-            <button type="button" className={`adult-mobile-toggle ${adultMode ? "active" : ""}`} onClick={toggleAdultMode} aria-pressed={adultMode}>18+ {adultMode ? "已开启" : "成人模式"}</button>
-            <label htmlFor="mobile-tone">语气</label>
-            <select id="mobile-tone" value={tone} onChange={(event) => setTone(event.target.value as Tone)} aria-label="选择对话风格">
-              {TONES.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </div>
+          <div className="mobile-preferences" aria-label="成人模式设置"><button type="button" className={`adult-mobile-toggle ${adultMode ? "active" : ""}`} onClick={toggleAdultMode} aria-pressed={adultMode}>18+ {adultMode ? "已开启" : "成人模式"}</button></div>
         </header>
         <div className="conversation" ref={conversationRef}>
           <div className="date-divider"><span>{searchText ? "搜索结果" : "月光洒落的此刻"}</span></div>
@@ -322,7 +310,7 @@ export default function App() {
           {searchText && messages.every((message) => !message.content.toLowerCase().includes(searchText.trim().toLowerCase())) && <p className="empty-search">没有找到匹配的聊天内容。</p>}
           {messages.filter((message) => !searchText.trim() || message.content.toLowerCase().includes(searchText.trim().toLowerCase())).map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
-              {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" />}
+              {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" />}
               <div className="message-content">
                 <span className="sender">{message.role === "assistant" ? "银月龙姬" : "你"}</span>
                 <div className="bubble">{message.content}</div>
@@ -331,23 +319,13 @@ export default function App() {
               </div>
             </article>
           ))}
-          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
+          {busy && <article className="message-row assistant"><img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.png`} alt="" /><div className="message-content"><span className="sender">银月龙姬</span><div className="bubble typing" role="status" aria-live="polite">正在想怎么回答你……</div></div></article>}
         </div>
-        <section className="memory-panel">
-          <div className="memory-heading"><div><span className="eyebrow">PERSONAL MEMORY</span><strong>我们的记忆 · {memories.length}/30</strong></div><span className="memory-hint">仅保存在当前设备</span></div>
-          <form className="memory-form" onSubmit={(e) => { e.preventDefault(); addMemory(memoryDraft); }}>
-            <input value={memoryDraft} onChange={(e) => setMemoryDraft(e.target.value)} placeholder="写下一件希望银月龙姬记住的事……" maxLength={240} />
-            <button type="submit" disabled={!memoryDraft.trim() || memories.length >= 30}>保存记忆</button>
-          </form>
-          {memories.length > 0 && <div className="memory-tools"><input value={memorySearch} onChange={(e) => setMemorySearch(e.target.value)} placeholder="搜索已保存的记忆…" aria-label="搜索已保存的记忆" /><button type="button" onClick={() => { if (window.confirm("确定删除全部记忆吗？此操作无法撤销。")) { setMemories([]); setMemorySearch(""); } }}>清空记忆</button></div>}
-          {memories.length > 0 && <div className="memory-list">{memories.map((item, index) => ({ item, index })).filter(({ item }) => !memorySearch.trim() || item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())).map(({ item, index }) => <div className="memory-item" key={index}><span>{item}</span><button type="button" onClick={() => editMemory(index)} aria-label="编辑这条记忆">编辑</button><button type="button" onClick={() => setMemories((items) => items.filter((_, i) => i !== index))} aria-label="删除这条记忆">×</button></div>)}
-            {memories.every((item) => !item.toLocaleLowerCase().includes(memorySearch.trim().toLocaleLowerCase())) && memorySearch.trim() && <span className="memory-empty">没有找到匹配的记忆。</span>}
-          </div>}
-        </section>
+        <section className="memory-panel"><div className="memory-heading"><div><span className="eyebrow">PERSONAL MEMORY</span><strong>自动记忆 · {autoSummaries.length} 份摘要</strong></div><span className="memory-hint">每 30 轮自动整理 · 本设备保存</span></div><p className="memory-hint">距离下一次自动整理还有 {30 - summaryCount} 轮。</p>{autoSummaries.length > 0 && <div className="memory-list">{autoSummaries.slice(-3).map((summary, index) => <div className="memory-item" key={index}><span>{summary}</span></div>)}</div>}</section>
       {showProfile && <div className="modal-backdrop" role="presentation" onClick={() => setShowProfile(false)}>
         <section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title" onClick={(event) => event.stopPropagation()}>
           <button className="modal-close" type="button" onClick={() => setShowProfile(false)} aria-label="关闭角色档案">×</button>
-          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="银白长发、紫色眼眸与白色龙角的银月龙姬" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
+          <img className="profile-portrait" src={`${import.meta.env.BASE_URL}mascot.png`} alt="银白长发、紫色眼眸与白色龙角的银月龙姬" /><span className="eyebrow">CHARACTER ARCHIVE · MOONLIGHT GARDEN</span><h2 id="profile-title">{PROFILE.name}</h2><p className="profile-subtitle">{PROFILE.title}</p>
           <dl>{Object.entries({外观:PROFILE.appearance,性格:PROFILE.personality,说话方式:PROFILE.voice,相处原则:PROFILE.bond,成人模式:PROFILE.adultMode,兴趣:PROFILE.likes,背景:PROFILE.world}).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           <p className="profile-disclaimer">{PROFILE.note}</p>
         </section>

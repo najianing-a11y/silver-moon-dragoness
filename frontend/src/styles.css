@@ -217,3 +217,6 @@ button:focus-visible,input:focus-visible{outline:2px solid #d9c7ff;outline-offse
 .adult-toggle.enabled,.adult-mobile-toggle.active{border-color:#d6a8cf!important;background:#633b62!important;color:#ffe8fa!important}
 .adult-mobile-toggle{display:none}
 @media(max-width:760px){.adult-toggle{display:none}.adult-mobile-toggle{display:block;flex:0 0 auto;border:1px solid #ffffff20;border-radius:999px;background:#ffffff08;color:#d6c7e5;padding:5px 9px;font-size:9px;white-space:nowrap}}
+
+/* Adaptive companion: autonomous mood and voice */
+.mood-card p{color:#bdb0ce;font-size:12px;line-height:1.7;margin:8px 0 0}
