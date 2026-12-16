@@ -60,6 +60,8 @@ export default {
         provider: "deepseek",
         version: VERSION,
         ai_ready: Boolean(env.DEEPSEEK_API_KEY),
+        deepseek_binding_exists: Object.prototype.hasOwnProperty.call(env, "DEEPSEEK_API_KEY"),
+        deepseek_binding_type: typeof env.DEEPSEEK_API_KEY,
         routes: ["/health", "/api/chat"]
       }, 200, origin);
     }
