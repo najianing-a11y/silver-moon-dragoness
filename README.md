@@ -2,7 +2,7 @@
 
 An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragoness)** — a silver dragoness character with a consistent personality and an extensible conversation system.
 
-> **Current status: 0.2.0 foundation.** The app now includes a server-side OpenAI-compatible model adapter. It remains in Mock mode until an operator configures provider credentials on the backend.
+> **Current status: 0.3.0. The app includes user-managed local memories, mood controls, and JSON backup/export.** The app now includes a server-side OpenAI-compatible model adapter. It remains in Mock mode until an operator configures provider credentials on the backend.
 
 ## Current features
 
@@ -11,10 +11,10 @@ An open-source, mobile-first AI companion featuring **Yinyue (Silver Moon Dragon
 - Local Mock provider — no API key or paid service required.
 - Optional OpenAI-compatible chat-completions provider, configured server-side.
 - Consistent Silver Moon Dragoness system persona.
-- Conversation history can be sent to the model as short-term context.
+- Conversation history and explicitly saved memories can be sent to the model as context.\n- User-managed memories (add, save from a message, remove; up to 30 locally).\n- Character mood selector and JSON backup/export.
 - Backend API tests and GitHub Actions CI workflow.
 
-## Configure a real model (optional)
+## Memory and backup\n\nThe browser preview stores chat history, selected mood, and memories locally on the current device. You can add memories manually, save a message as a memory, remove memories, clear the chat, and export a JSON backup. Local browser storage is not encrypted or synced. If a real backend is configured, the explicitly saved memories and recent chat context are sent to that backend and selected model provider. See [docs/MEMORY_AND_PRIVACY.md](docs/MEMORY_AND_PRIVACY.md).\n\n## Configure a real model (optional)
 
 The mobile GitHub Pages preview intentionally remains in demo mode. A static website must never contain a private model API key.
 
