@@ -8,6 +8,17 @@ const MEMORY_KEY = "silver-moon-dragoness-memories-v1";
 const MOOD_KEY = "silver-moon-dragoness-mood-v1";
 const WELCOME: Message = { id: 1, role: "assistant", content: "晚上好呀。我是银月龙姬，终于等到你来啦。今天想和我聊些什么？" };
 const MOODS: Mood[] = ["开心", "平静", "好奇", "疲惫", "低落"];
+const RELATION_KEY = "silver-moon-dragoness-bond-v1";
+const CHECKIN_KEY = "silver-moon-dragoness-checkin-v1";
+const QUICK_PROMPTS = ["今天给我一点鼓励吧", "讲一个月光庭院的小故事", "我们来玩一道谜题", "帮我整理今天的计划"];
+const PROFILE = {
+  name: "银月龙姬", title: "月色彼端的守望者",
+  appearance: "银白长发、紫色眼睛、白色龙角与紫白色龙翼，拥有一条柔软的龙尾。",
+  personality: "亲切、坦率、好奇，喜欢认真倾听，也乐于一起探索新鲜事物。",
+  likes: "月光、星空、甜点、游戏、故事，以及和朋友分享日常。",
+  world: "她来自月光庭院，在星海与人间之间旅行，收集值得珍藏的故事。",
+  note: "角色设定是虚构创作资料；当前网页的对话能力仍取决于是否接入真实模型。"
+};
 
 function readList<T>(key: string, fallback: T[]): T[] {
   try {
@@ -33,6 +44,13 @@ export default function App() {
     return MOODS.includes(saved as Mood) ? saved as Mood : "平静";
   });
   const [memoryDraft, setMemoryDraft] = useState("");
+  const [bond, setBond] = useState(() => {
+    const value = Number(localStorage.getItem(RELATION_KEY) || "0");
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+  });
+  const [checkinDate, setCheckinDate] = useState(() => localStorage.getItem(CHECKIN_KEY) || "");
+  const [showProfile, setShowProfile] = useState(false);
+  const [searchText, setSearchText] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline" | "demo">("checking");
@@ -41,6 +59,8 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-100))); } catch {} }, [messages]);
   useEffect(() => { try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memories.slice(-30))); } catch {} }, [memories]);
   useEffect(() => { try { localStorage.setItem(MOOD_KEY, mood); } catch {} }, [mood]);
+  useEffect(() => { try { localStorage.setItem(RELATION_KEY, String(bond)); } catch {} }, [bond]);
+  useEffect(() => { try { localStorage.setItem(CHECKIN_KEY, checkinDate); } catch {} }, [checkinDate]);
 
   useEffect(() => {
     if (!API_BASE) { setApiStatus("demo"); return; }
@@ -74,6 +94,7 @@ export default function App() {
         const data: { reply: string } = await response.json(); reply = data.reply;
       }
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: reply }]);
+      setBond((value) => Math.min(100, value + 1));
     } catch {
       setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", content: "唔……我暂时连不上后端。请确认服务已经启动，再试一次，好吗？" }]);
     } finally { setBusy(false); }
@@ -84,12 +105,18 @@ export default function App() {
     setMemories((items) => [...items, clean]);
     setMemoryDraft("");
   }
+  function dailyCheckin() {
+    const today = new Date().toLocaleDateString("en-CA");
+    if (checkinDate === today) return;
+    setCheckinDate(today);
+    setBond((value) => Math.min(100, value + 2));
+  }
   function clearConversation() {
     if (busy || !window.confirm("要清空这台设备上保存的聊天记录吗？")) return;
     setMessages([{ ...WELCOME, id: Date.now() }]);
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), messages, memories, mood }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ schemaVersion: 2, exportedAt: new Date().toISOString(), messages, memories, mood, bond, checkinDate }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = "silver-moon-dragoness-backup.json"; link.click(); URL.revokeObjectURL(url);
   }
@@ -105,7 +132,7 @@ export default function App() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown };
+      const data = parsed as { messages?: unknown; memories?: unknown; mood?: unknown; bond?: unknown; checkinDate?: unknown };
       if (!Array.isArray(data.messages) || !Array.isArray(data.memories)) throw new Error("invalid");
       if (data.messages.length > 100 || data.memories.length > 30) throw new Error("limit");
       const restoredMessages: Message[] = data.messages.map((item, index) => {
@@ -158,8 +185,10 @@ export default function App() {
           </div>
         </header>
         <div className="conversation" ref={conversationRef}>
-          <div className="date-divider"><span>月光洒落的此刻</span></div>
-          {messages.map((message) => (
+          <div className="date-divider"><span>{searchText ? "搜索结果" : "月光洒落的此刻"}</span></div>
+          {!searchText && <div className="quick-prompts">{QUICK_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => setInput(prompt)}>{prompt}</button>)}</div>}
+          {searchText && messages.every((message) => !message.content.toLowerCase().includes(searchText.trim().toLowerCase())) && <p className="empty-search">没有找到匹配的聊天内容。</p>}
+          {messages.filter((message) => !searchText.trim() || message.content.toLowerCase().includes(searchText.trim().toLowerCase())).map((message) => (
             <article className={`message-row ${message.role}`} key={message.id}>
               {message.role === "assistant" && <img className="mini-avatar" src={`${import.meta.env.BASE_URL}mascot.svg`} alt="" />}
               <div className="message-content">
